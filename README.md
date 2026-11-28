@@ -70,17 +70,17 @@ $$\text{Daily PV Yield} = \max\big(0,\ \text{Daily Inverter Yield (32114)} + \te
 - Guide tecniche dettagliate nei moduli: [`HuaweiTV/README.md`](HuaweiTV/README.md) e [`HuaweiTV_KitKat/README.md`](HuaweiTV_KitKat/README.md).
 - Repository ufficiale: [`CavaBG84/SolarDeck`](https://github.com/CavaBG84/SolarDeck) ([Tutte le Release](https://github.com/CavaBG84/SolarDeck/releases)).
 
-### Download APK (`v2.0.0`)
+### Download APK (`v2.0.`)
 
 | Versione | File APK | Link Diretto (GitHub Releases) |
 |---|---|---|
-| **Moderna (TV & Mobile)** | `SolarDeck-v2.0-modern.apk` | [Scarica `SolarDeck-v2.0-modern.apk`](https://github.com/CavaBG84/SolarDeck/releases/download/v2.0.0/SolarDeck-v2.0-modern.apk) |
-| **Legacy KitKat (Android 4.4.4+)** | `SolarDeck-v2.0-kitkat.apk` | [Scarica `SolarDeck-v2.0-kitkat.apk`](https://github.com/CavaBG84/SolarDeck/releases/download/v2.0.0/SolarDeck-v2.0-kitkat.apk) |
+| **Moderna (TV & Mobile)** | `SolarDeck-v2.0-modern.apk` | [Scarica `SolarDeck-v2.0-modern.apk`](https://github.com/CavaBG84/SolarDeck/releases/download/v2.00/SolarDeck-v2.0-modern.apk) |
+| **Legacy KitKat (Android 4.4.4+)** | `SolarDeck-v2.0-kitkat.apk` | [Scarica `SolarDeck-v2.0-kitkat.apk`](https://github.com/CavaBG84/SolarDeck/releases/download/v2.00/SolarDeck-v2.0-kitkat.apk) |
 
 | Versione | Codice Downloader | Note |
 |---|---|---|
-| **v2.0.0** *(Moderna – `SolarDeck-v2.0-modern.apk`)* | **`6680500`** | Android 5.0+, Android TV e Amazon Fire TV Stick |
-| **v2.0.0** *(KitKat – `SolarDeck-v2.0-kitkat.apk`)* | **`4961801`** | Build legacy dedicata ad Android 4.4.4 KitKat |
+| **v2.0** *(Moderna – `SolarDeck-v2.0-modern.apk`)* | **`6680500`** | Android 5.0+, Android TV e Amazon Fire TV Stick |
+| **v2.0** *(KitKat – `SolarDeck-v2.0-kitkat.apk`)* | **`4961801`** | Build legacy dedicata ad Android 4.4.4 KitKat |
 | **v1.0.0** *(Legacy `Huawei-SUN-TV`)* | `9183283` (Modern) / `1728411` (KitKat) | Versione precedente solo Huawei SUN2000 |
 
 
