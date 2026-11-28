@@ -104,6 +104,20 @@ cd ..\HuaweiTV_KitKat
 | `32064` | INT32 | 2 | `1` | W | Potenza in ingresso Fotovoltaico (PV Input Power) |
 | `32080` | INT32 | 2 | `1` | W | Potenza Attiva AC Inverter (Active Power) |
 | `32114` | UINT32 | 2 | `/ 100.0` | kWh | Produzione Giornaliera AC Inverter (Daily Energy Yield) |
+---
+
+## 📄 Copyright e Licenza
+
+Copyright © 2026 **Daniele Cavalleri (CavaBG84)**. Tutti i diritti riservati.
+
+Il codice sorgente e i pacchetti eseguibili (`.apk`) di **SolarDeck** sono resi disponibili gratuitamente esclusivamente per **uso personale e privato** sul proprio impianto fotovoltaico.
+
+È severamente vietato:
+* Copiare, modificare, decompilare o creare opere derivate dal codice sorgente o dall'interfaccia grafica senza autorizzazione scritta dell'autore.
+* Ridistribuire i file `.apk` o il codice sorgente su piattaforme terze, store alternativi o siti esterni senza esplicito consenso.
+* Utilizzare il software, in tutto o in parte, per scopi commerciali o a fini di lucro.
+
+*Disclaimer: SolarDeck è un progetto indipendente e non è affiliato, associato, autorizzato o approvato da Huawei, Fronius, Shelly o da alcun produttore citato.*
 | `37015` | UINT32 | 2 | `/ 100.0` | kWh | Carica Giornaliera Batteria (blocco contiguo `37015..37018`) |
 | `37017` | UINT32 | 2 | `/ 100.0` | kWh | Scarica Giornaliera Batteria (blocco contiguo `37015..37018`) |
 | `37113` | INT32 | 2 | `1` | W | Potenza Rete/Meter (`+` Immissione, `-` Prelievo) |
