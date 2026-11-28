@@ -83,28 +83,7 @@ $$\text{Daily PV Yield} = \max\big(0,\ \text{Daily Inverter Yield (32114)} + \te
 | **v2.0.0** *(KitKat – `SolarDeck-v2.0-kitkat.apk`)* | **`4961801`** | Build legacy dedicata ad Android 4.4.4 KitKat |
 | **v1.0.0** *(Legacy `Huawei-SUN-TV`)* | `9183283` (Modern) / `1728411` (KitKat) | Versione precedente solo Huawei SUN2000 |
 
-### Compilazione e Test da riga di comando (JDK 17)
 
-```powershell
-# Build moderna (Android TV + Smartphone)
-cd HuaweiTV
-.\gradlew.bat testDebugUnitTest assembleDebug
-
-# Build legacy (Android 4.4.4 KitKat+)
-cd ..\HuaweiTV_KitKat
-.\gradlew.bat testDebugUnitTest assembleDebug
-```
-
----
-
-## 📊 Mappatura Registri Modbus (Huawei SUN2000 + LUNA2000)
-
-| Registro | Tipo | Q.tà | Scala | Unità | Descrizione |
-|---|---|---|---|---|---|
-| `32064` | INT32 | 2 | `1` | W | Potenza in ingresso Fotovoltaico (PV Input Power) |
-| `32080` | INT32 | 2 | `1` | W | Potenza Attiva AC Inverter (Active Power) |
-| `32114` | UINT32 | 2 | `/ 100.0` | kWh | Produzione Giornaliera AC Inverter (Daily Energy Yield) |
----
 
 ## 📄 Copyright e Licenza
 
@@ -118,11 +97,7 @@ Il codice sorgente e i pacchetti eseguibili (`.apk`) di **SolarDeck** sono resi 
 * Utilizzare il software, in tutto o in parte, per scopi commerciali o a fini di lucro.
 
 *Disclaimer: SolarDeck è un progetto indipendente e non è affiliato, associato, autorizzato o approvato da Huawei, Fronius, Shelly o da alcun produttore citato.*
-| `37015` | UINT32 | 2 | `/ 100.0` | kWh | Carica Giornaliera Batteria (blocco contiguo `37015..37018`) |
-| `37017` | UINT32 | 2 | `/ 100.0` | kWh | Scarica Giornaliera Batteria (blocco contiguo `37015..37018`) |
-| `37113` | INT32 | 2 | `1` | W | Potenza Rete/Meter (`+` Immissione, `-` Prelievo) |
-| `37760` | UINT16 | 1 | `/ 10.0` | % | Stato di Carica Batteria LUNA2000 (SoC) |
-| `37765` | INT32 | 2 | `1` | W | Potenza Batteria (`+` In Carica, `-` In Scarica) |
+
 
 ---
 
