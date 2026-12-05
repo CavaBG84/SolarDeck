@@ -17,6 +17,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +50,7 @@ fun EnergyNodeCard(
     accentColor: Color,
     badgeBgColor: Color = accentColor.copy(alpha = 0.15f),
     batteryProgress: Float? = null,
+    reserveProgressSpace: Boolean = false,
     isCompact: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
@@ -56,10 +61,17 @@ fun EnergyNodeCard(
     val badgeSize = if (isCompact) 32.dp else 44.dp
     val iconSize = if (isCompact) 18.dp else 26.dp
     val titleSize = if (isCompact) 11.sp else 15.sp
+    val titleLineHeight = if (isCompact) 14.sp else 20.sp
     val valueSize = if (isCompact) 20.sp else 32.sp
+    val minValueSize = if (isCompact) 13.sp else 20.sp
+    val valueLineHeight = if (isCompact) 24.sp else 38.sp
     val subtitleSize = if (isCompact) 10.sp else 13.sp
+    val subtitleLineHeight = if (isCompact) 14.sp else 18.sp
+    val progressBarHeight = if (isCompact) 6.dp else 8.dp
     val spacingTitle = if (isCompact) 6.dp else 10.dp
     val spacingValue = if (isCompact) 4.dp else 6.dp
+
+    var fittedValueSize by remember(valueText, valueSize) { mutableStateOf(valueSize) }
 
     FocusableTvCard(
         modifier = modifier,
@@ -101,24 +113,37 @@ fun EnergyNodeCard(
                         fontWeight = FontWeight.Bold,
                         color = if (isFocused) TextPrimary else TextSecondary,
                         fontSize = titleSize,
+                        lineHeight = titleLineHeight,
                         letterSpacing = if (isCompact) 0.5.sp else 1.sp
                     ),
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
             Spacer(modifier = Modifier.height(spacingTitle))
 
-            // Main Large Value
+            // Main Large Value (single-line, tabular numerals, auto-fit without altering container size)
             Text(
                 text = valueText,
                 style = typography.displayMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
                     color = TextPrimary,
-                    fontSize = valueSize
+                    fontSize = fittedValueSize,
+                    lineHeight = valueLineHeight,
+                    fontFeatureSettings = "tnum"
                 ),
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { result ->
+                    if (result.didOverflowWidth && fittedValueSize > minValueSize) {
+                        fittedValueSize = (fittedValueSize.value * 0.9f)
+                            .coerceAtLeast(minValueSize.value)
+                            .sp
+                    }
+                }
             )
 
             // Optional Battery Level bar
@@ -128,7 +153,7 @@ fun EnergyNodeCard(
                     progress = { batteryProgress.coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (isCompact) 6.dp else 8.dp)
+                        .height(progressBarHeight)
                         .clip(RoundedCornerShape(4.dp)),
                     color = accentColor,
                     trackColor = Color(0xFF1E293B)
@@ -143,10 +168,18 @@ fun EnergyNodeCard(
                 style = typography.bodyMedium.copy(
                     color = if (subtitleText.isNotEmpty()) accentColor else TextMuted,
                     fontWeight = FontWeight.Medium,
-                    fontSize = subtitleSize
+                    fontSize = subtitleSize,
+                    lineHeight = subtitleLineHeight
                 ),
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
+
+            // Reserve vertical slot when requested so cards without a progress bar match Battery card height
+            if (batteryProgress == null && reserveProgressSpace) {
+                Spacer(modifier = Modifier.height(spacingValue + progressBarHeight))
+            }
         }
     }
 }

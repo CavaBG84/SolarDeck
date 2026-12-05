@@ -146,9 +146,32 @@ public class SolarRepository {
 
                     try {
                         if (!dataSource.isConnected()) {
-                            String connectingLabel = (settings.inverterBrand == InverterBrand.FRONIUS)
-                                ? getStr(R.string.status_connecting_fronius, ip, port)
-                                : getStr(R.string.status_connecting_huawei, ip, port);
+                            String connectingLabel;
+                            if (settings.inverterBrand == InverterBrand.FRONIUS) {
+                                connectingLabel = getStr(R.string.status_connecting_fronius, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.SOLPLANET) {
+                                connectingLabel = getStr(R.string.status_connecting_solplanet, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.ZCS_AZZURRO) {
+                                connectingLabel = getStr(R.string.status_connecting_zcs, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.SUNGROW) {
+                                connectingLabel = getStr(R.string.status_connecting_sungrow, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.SMA) {
+                                connectingLabel = getStr(R.string.status_connecting_sma, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.SOLAREDGE) {
+                                connectingLabel = getStr(R.string.status_connecting_solaredge, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.GOODWE) {
+                                connectingLabel = getStr(R.string.status_connecting_goodwe, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.GROWATT) {
+                                connectingLabel = getStr(R.string.status_connecting_growatt, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.SOLIS) {
+                                connectingLabel = getStr(R.string.status_connecting_solis, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.ENPHASE) {
+                                connectingLabel = getStr(R.string.status_connecting_enphase, ip, port);
+                            } else if (settings.inverterBrand == InverterBrand.VIESSMANN) {
+                                connectingLabel = getStr(R.string.status_connecting_viessmann, ip, port);
+                            } else {
+                                connectingLabel = getStr(R.string.status_connecting_huawei, ip, port);
+                            }
                             notifyState(connectingLabel, Color.parseColor("#F59E0B"));
                             dataSource.connect();
                         }

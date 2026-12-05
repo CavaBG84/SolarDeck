@@ -8,8 +8,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,9 +35,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huaweitv.solar.R
+import com.huaweitv.solar.data.model.InverterBrand
+import com.huaweitv.solar.data.model.SolarTelemetry
+import com.huaweitv.solar.data.model.WallboxStatus
 import com.huaweitv.solar.ui.components.CoffeePromptDialog
 import com.huaweitv.solar.ui.components.DailyYieldCard
 import com.huaweitv.solar.ui.components.EnergyFlowDiagram
@@ -47,6 +53,9 @@ import com.huaweitv.solar.ui.theme.BatteryGreenGlow
 import com.huaweitv.solar.ui.theme.DarkBg
 import com.huaweitv.solar.ui.theme.DarkCardBorder
 import com.huaweitv.solar.ui.theme.DarkSurface
+import com.huaweitv.solar.ui.theme.GridRed
+import com.huaweitv.solar.ui.theme.HouseBlue
+import com.huaweitv.solar.ui.theme.HouseBlueGlow
 import com.huaweitv.solar.ui.theme.LocalTvTypography
 import com.huaweitv.solar.ui.theme.TextMuted
 import com.huaweitv.solar.ui.theme.TextPrimary
@@ -92,6 +101,7 @@ fun DashboardScreen(
 
     // Identify if the device is a smartphone / small screen needing compact layout & scroll
     val isCompact = !isTv || screenHeightDp < 520 || screenWidthDp < 700 || isPortrait
+    val showWallbox = uiState.settings.inverterBrand == InverterBrand.HUAWEI && uiState.settings.hasSmartGuard
 
     // Background gradient
     val backgroundBrush = Brush.verticalGradient(
@@ -160,80 +170,43 @@ fun DashboardScreen(
                     )
                 }
 
-                // 3. Bottom Row: Daily Yield & Energy Autonomy Cards
+                // 3. Bottom Row: Daily Yield, Energy Autonomy & optional SmartGuard Wallbox Cards
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(IntrinsicSize.Max)
                         .padding(horizontal = 24.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp)
+                    horizontalArrangement = Arrangement.spacedBy(if (showWallbox) 16.dp else 24.dp)
                 ) {
                     DailyYieldCard(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                         dailyYieldKWh = solarData.dailyYieldKWh,
                         subtitle = stringResource(id = R.string.daily_yield_subtitle),
                         isCompact = false,
                         onClick = onOpenSettings
                     )
 
-                    FocusableTvCard(
-                        modifier = Modifier.weight(1f),
-                        focusedBorderColor = BatteryGreen,
-                        unfocusedBorderColor = DarkCardBorder,
+                    AutonomyCard(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        isSelfSufficient = isSelfSufficient,
+                        autonomyPercentage = autonomyPercentage,
+                        isCompact = false,
                         onClick = onOpenSettings
-                    ) { isFocused ->
-                        Row(
+                    )
+
+                    if (showWallbox) {
+                        WallboxCard(
                             modifier = Modifier
-                                .padding(horizontal = 22.dp, vertical = 14.dp)
-                                .fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(end = 16.dp)
-                                        .clip(CircleShape)
-                                        .background(BatteryGreenGlow)
-                                        .padding(10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_battery),
-                                        contentDescription = null,
-                                        tint = BatteryGreen
-                                    )
-                                }
-
-                                Column {
-                                    Text(
-                                        text = stringResource(id = R.string.autonomy_title),
-                                        style = typography.titleMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isFocused) TextPrimary else TextSecondary,
-                                            fontSize = 14.sp,
-                                            letterSpacing = 1.sp
-                                        )
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = if (isSelfSufficient) stringResource(id = R.string.autonomy_subtitle_100) else stringResource(id = R.string.autonomy_subtitle_partial),
-                                        style = typography.bodyMedium.copy(
-                                            color = TextMuted,
-                                            fontSize = 12.sp
-                                        )
-                                    )
-                                }
-                            }
-
-                            Text(
-                                text = "$autonomyPercentage%",
-                                style = typography.displayMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = if (autonomyPercentage > 80) BatteryGreen else TextPrimary,
-                                    fontSize = 32.sp
-                                )
-                            )
-                        }
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            solarData = solarData,
+                            isCompact = false,
+                            onClick = onOpenSettings
+                        )
                     }
                 }
             }
@@ -291,156 +264,60 @@ fun DashboardScreen(
                             onClick = onOpenSettings
                         )
 
-                        FocusableTvCard(
+                        AutonomyCard(
                             modifier = Modifier.fillMaxWidth(),
-                            focusedBorderColor = BatteryGreen,
-                            unfocusedBorderColor = DarkCardBorder,
+                            isSelfSufficient = isSelfSufficient,
+                            autonomyPercentage = autonomyPercentage,
+                            isCompact = true,
                             onClick = onOpenSettings
-                        ) { isFocused ->
-                            Row(
-                                modifier = Modifier
-                                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                                    .fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(end = 10.dp)
-                                            .clip(CircleShape)
-                                            .background(BatteryGreenGlow)
-                                            .padding(6.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_battery),
-                                            contentDescription = null,
-                                            tint = BatteryGreen,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
+                        )
 
-                                    Column {
-                                        Text(
-                                            text = stringResource(id = R.string.autonomy_title_compact),
-                                            style = typography.titleMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isFocused) TextPrimary else TextSecondary,
-                                                fontSize = 11.sp,
-                                                letterSpacing = 0.5.sp
-                                            ),
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = if (isSelfSufficient) stringResource(id = R.string.autonomy_subtitle_100_compact) else stringResource(id = R.string.autonomy_subtitle_partial_compact),
-                                            style = typography.bodyMedium.copy(
-                                                color = TextMuted,
-                                                fontSize = 10.sp
-                                            ),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.width(8.dp))
-
-                                Text(
-                                    text = "$autonomyPercentage%",
-                                    style = typography.displayMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = if (autonomyPercentage > 80) BatteryGreen else TextPrimary,
-                                        fontSize = 22.sp
-                                    ),
-                                    maxLines = 1
-                                )
-                            }
+                        if (showWallbox) {
+                            WallboxCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                solarData = solarData,
+                                isCompact = true,
+                                onClick = onOpenSettings
+                            )
                         }
                     }
                 } else {
                     // Landscape Phone: Row
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         DailyYieldCard(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             dailyYieldKWh = solarData.dailyYieldKWh,
                             subtitle = stringResource(id = R.string.daily_yield_subtitle_compact),
                             isCompact = true,
                             onClick = onOpenSettings
                         )
 
-                        FocusableTvCard(
-                            modifier = Modifier.weight(1f),
-                            focusedBorderColor = BatteryGreen,
-                            unfocusedBorderColor = DarkCardBorder,
+                        AutonomyCard(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            isSelfSufficient = isSelfSufficient,
+                            autonomyPercentage = autonomyPercentage,
+                            isCompact = true,
                             onClick = onOpenSettings
-                        ) { isFocused ->
-                            Row(
+                        )
+
+                        if (showWallbox) {
+                            WallboxCard(
                                 modifier = Modifier
-                                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                                    .fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(end = 10.dp)
-                                            .clip(CircleShape)
-                                            .background(BatteryGreenGlow)
-                                            .padding(6.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_battery),
-                                            contentDescription = null,
-                                            tint = BatteryGreen,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-
-                                    Column {
-                                        Text(
-                                            text = stringResource(id = R.string.autonomy_title_compact),
-                                            style = typography.titleMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isFocused) TextPrimary else TextSecondary,
-                                                fontSize = 11.sp,
-                                                letterSpacing = 0.5.sp
-                                            ),
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = if (isSelfSufficient) stringResource(id = R.string.autonomy_subtitle_100_compact) else stringResource(id = R.string.autonomy_subtitle_partial_compact),
-                                            style = typography.bodyMedium.copy(
-                                                color = TextMuted,
-                                                fontSize = 10.sp
-                                            ),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.width(8.dp))
-
-                                Text(
-                                    text = "$autonomyPercentage%",
-                                    style = typography.displayMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = if (autonomyPercentage > 80) BatteryGreen else TextPrimary,
-                                        fontSize = 22.sp
-                                    ),
-                                    maxLines = 1
-                                )
-                            }
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                solarData = solarData,
+                                isCompact = true,
+                                onClick = onOpenSettings
+                            )
                         }
                     }
                 }
@@ -462,6 +339,214 @@ fun DashboardScreen(
                 onSnoozeClose = onSnoozeCoffeePrompt,
                 onConfirmDismissForever = onConfirmCoffeeDismissForever,
                 onThankYouFinished = onCoffeeThankYouFinished
+            )
+        }
+    }
+}
+
+@Composable
+private fun AutonomyCard(
+    modifier: Modifier = Modifier,
+    isSelfSufficient: Boolean,
+    autonomyPercentage: Int,
+    isCompact: Boolean,
+    onClick: () -> Unit
+) {
+    val typography = LocalTvTypography.current
+    val hPadding = if (isCompact) 14.dp else 22.dp
+    val vPadding = if (isCompact) 10.dp else 14.dp
+    val badgeSize = if (isCompact) 32.dp else 46.dp
+    val iconSize = if (isCompact) 18.dp else 26.dp
+    val titleSize = if (isCompact) 11.sp else 14.sp
+    val subtitleSize = if (isCompact) 10.sp else 12.sp
+    val valueSize = if (isCompact) 22.sp else 32.sp
+
+    FocusableTvCard(
+        modifier = modifier,
+        focusedBorderColor = BatteryGreen,
+        unfocusedBorderColor = DarkCardBorder,
+        onClick = onClick
+    ) { isFocused ->
+        Row(
+            modifier = Modifier
+                .padding(horizontal = hPadding, vertical = vPadding)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f, fill = false)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(badgeSize)
+                        .clip(CircleShape)
+                        .background(BatteryGreenGlow),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_battery),
+                        contentDescription = null,
+                        tint = BatteryGreen,
+                        modifier = Modifier.size(iconSize)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(if (isCompact) 10.dp else 16.dp))
+
+                Column {
+                    Text(
+                        text = stringResource(id = if (isCompact) R.string.autonomy_title_compact else R.string.autonomy_title),
+                        style = typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = if (isFocused) TextPrimary else TextSecondary,
+                            fontSize = titleSize,
+                            letterSpacing = if (isCompact) 0.5.sp else 1.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (isSelfSufficient) {
+                            stringResource(id = if (isCompact) R.string.autonomy_subtitle_100_compact else R.string.autonomy_subtitle_100)
+                        } else {
+                            stringResource(id = if (isCompact) R.string.autonomy_subtitle_partial_compact else R.string.autonomy_subtitle_partial)
+                        },
+                        style = typography.bodyMedium.copy(
+                            color = TextMuted,
+                            fontSize = subtitleSize
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Text(
+                text = "$autonomyPercentage%",
+                style = typography.displayMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (autonomyPercentage > 80) BatteryGreen else TextPrimary,
+                    fontSize = valueSize
+                ),
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+
+@Composable
+private fun WallboxCard(
+    modifier: Modifier = Modifier,
+    solarData: SolarTelemetry,
+    isCompact: Boolean,
+    onClick: () -> Unit
+) {
+    val typography = LocalTvTypography.current
+    val hPadding = if (isCompact) 14.dp else 22.dp
+    val vPadding = if (isCompact) 10.dp else 14.dp
+    val badgeSize = if (isCompact) 32.dp else 46.dp
+    val iconSize = if (isCompact) 18.dp else 26.dp
+    val titleSize = if (isCompact) 11.sp else 14.sp
+    val subtitleSize = if (isCompact) 10.sp else 12.sp
+    val valueSize = if (isCompact) 22.sp else 32.sp
+
+    val statusEnum = solarData.wallboxStatusEnum
+    val isCharging = solarData.hasWallbox && statusEnum == WallboxStatus.CHARGING
+    val accentColor = when {
+        !solarData.hasWallbox -> HouseBlue
+        statusEnum == WallboxStatus.CHARGING -> BatteryGreen
+        statusEnum == WallboxStatus.FAULT -> GridRed
+        else -> HouseBlue
+    }
+    val badgeBg = if (isCharging) BatteryGreenGlow else HouseBlueGlow
+
+    val statusText = if (!solarData.hasWallbox) {
+        stringResource(id = R.string.wallbox_status_offline)
+    } else {
+        val stateLabel = when (statusEnum) {
+            WallboxStatus.CHARGING -> stringResource(id = R.string.wallbox_status_charging)
+            WallboxStatus.CONNECTED -> stringResource(id = R.string.wallbox_status_connected)
+            WallboxStatus.PAUSED -> stringResource(id = R.string.wallbox_status_paused)
+            WallboxStatus.FAULT -> stringResource(id = R.string.wallbox_status_fault)
+            WallboxStatus.AVAILABLE -> stringResource(id = R.string.wallbox_status_available)
+        }
+        stringResource(id = R.string.wallbox_subtitle_format, stateLabel, solarData.formattedWallboxSession)
+    }
+
+    FocusableTvCard(
+        modifier = modifier,
+        focusedBorderColor = accentColor,
+        unfocusedBorderColor = DarkCardBorder,
+        onClick = onClick
+    ) { isFocused ->
+        Row(
+            modifier = Modifier
+                .padding(horizontal = hPadding, vertical = vPadding)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f, fill = false)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(badgeSize)
+                        .clip(CircleShape)
+                        .background(badgeBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_wallbox),
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(iconSize)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(if (isCompact) 10.dp else 16.dp))
+
+                Column {
+                    Text(
+                        text = stringResource(id = R.string.wallbox_title),
+                        style = typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = if (isFocused) TextPrimary else TextSecondary,
+                            fontSize = titleSize,
+                            letterSpacing = if (isCompact) 0.5.sp else 1.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = statusText,
+                        style = typography.bodyMedium.copy(
+                            color = TextMuted,
+                            fontSize = subtitleSize
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Text(
+                text = solarData.formattedWallboxPower,
+                style = typography.displayMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (isCharging) BatteryGreen else TextPrimary,
+                    fontSize = valueSize
+                ),
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

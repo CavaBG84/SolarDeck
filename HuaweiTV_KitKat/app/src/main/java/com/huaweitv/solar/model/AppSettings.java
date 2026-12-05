@@ -5,10 +5,13 @@ package com.huaweitv.solar.model;
  */
 public class AppSettings {
     public InverterBrand inverterBrand = InverterBrand.HUAWEI;
+    public boolean hasSmartGuard = false;
     public String ipAddress = "";
     public int port = 502;
     public int unitId = 1;
+    public int wallboxUnitId = 2;
     public int froniusDeviceId = 1;
+    public SolplanetProtocol solplanetProtocol = SolplanetProtocol.AUTO;
     public int pollingIntervalSeconds = 10;
     public boolean mockMode = false;
     public String languageCode = AppLanguage.ITALIAN.code;
@@ -25,6 +28,9 @@ public class AppSettings {
     public int shelly1Channel = 0;
     public ShellyGen shelly1Gen = ShellyGen.GEN2;
     public int shellyTriggerDelaySec = 15;
+
+    // Enphase IQ Gateway optional local Bearer token (FW 7.x / 8.x)
+    public String enphaseToken = "";
 
     public AppSettings() {}
 
@@ -85,11 +91,133 @@ public class AppSettings {
         ShellyGen shelly1Gen,
         int shellyTriggerDelaySec
     ) {
+        this(
+            inverterBrand, false, ipAddress, port, unitId, froniusDeviceId, pollingIntervalSeconds, mockMode,
+            languageCode,
+            meterAlarmEnabled, contractPowerKw, meterAlarmSoundEnabled,
+            shellySheddingEnabled, shelly1Name, shelly1Ip, shelly1Channel, shelly1Gen, shellyTriggerDelaySec
+        );
+    }
+
+    public AppSettings(
+        InverterBrand inverterBrand,
+        boolean hasSmartGuard,
+        String ipAddress,
+        int port,
+        int unitId,
+        int froniusDeviceId,
+        int pollingIntervalSeconds,
+        boolean mockMode,
+        String languageCode,
+        boolean meterAlarmEnabled,
+        double contractPowerKw,
+        boolean meterAlarmSoundEnabled,
+        boolean shellySheddingEnabled,
+        String shelly1Name,
+        String shelly1Ip,
+        int shelly1Channel,
+        ShellyGen shelly1Gen,
+        int shellyTriggerDelaySec
+    ) {
+        this(
+            inverterBrand, hasSmartGuard, ipAddress, port, unitId, 2, froniusDeviceId,
+            pollingIntervalSeconds, mockMode, languageCode,
+            meterAlarmEnabled, contractPowerKw, meterAlarmSoundEnabled,
+            shellySheddingEnabled, shelly1Name, shelly1Ip, shelly1Channel, shelly1Gen, shellyTriggerDelaySec
+        );
+    }
+
+    public AppSettings(
+        InverterBrand inverterBrand,
+        boolean hasSmartGuard,
+        String ipAddress,
+        int port,
+        int unitId,
+        int wallboxUnitId,
+        int froniusDeviceId,
+        int pollingIntervalSeconds,
+        boolean mockMode,
+        String languageCode,
+        boolean meterAlarmEnabled,
+        double contractPowerKw,
+        boolean meterAlarmSoundEnabled,
+        boolean shellySheddingEnabled,
+        String shelly1Name,
+        String shelly1Ip,
+        int shelly1Channel,
+        ShellyGen shelly1Gen,
+        int shellyTriggerDelaySec
+    ) {
+        this(
+            inverterBrand, hasSmartGuard, ipAddress, port, unitId, wallboxUnitId, froniusDeviceId,
+            SolplanetProtocol.AUTO, pollingIntervalSeconds, mockMode, languageCode,
+            meterAlarmEnabled, contractPowerKw, meterAlarmSoundEnabled,
+            shellySheddingEnabled, shelly1Name, shelly1Ip, shelly1Channel, shelly1Gen, shellyTriggerDelaySec
+        );
+    }
+
+    public AppSettings(
+        InverterBrand inverterBrand,
+        boolean hasSmartGuard,
+        String ipAddress,
+        int port,
+        int unitId,
+        int wallboxUnitId,
+        int froniusDeviceId,
+        SolplanetProtocol solplanetProtocol,
+        int pollingIntervalSeconds,
+        boolean mockMode,
+        String languageCode,
+        boolean meterAlarmEnabled,
+        double contractPowerKw,
+        boolean meterAlarmSoundEnabled,
+        boolean shellySheddingEnabled,
+        String shelly1Name,
+        String shelly1Ip,
+        int shelly1Channel,
+        ShellyGen shelly1Gen,
+        int shellyTriggerDelaySec
+    ) {
+        this(
+            inverterBrand, hasSmartGuard, ipAddress, port, unitId, wallboxUnitId, froniusDeviceId,
+            solplanetProtocol, pollingIntervalSeconds, mockMode, languageCode,
+            meterAlarmEnabled, contractPowerKw, meterAlarmSoundEnabled,
+            shellySheddingEnabled, shelly1Name, shelly1Ip, shelly1Channel, shelly1Gen,
+            shellyTriggerDelaySec, ""
+        );
+    }
+
+    public AppSettings(
+        InverterBrand inverterBrand,
+        boolean hasSmartGuard,
+        String ipAddress,
+        int port,
+        int unitId,
+        int wallboxUnitId,
+        int froniusDeviceId,
+        SolplanetProtocol solplanetProtocol,
+        int pollingIntervalSeconds,
+        boolean mockMode,
+        String languageCode,
+        boolean meterAlarmEnabled,
+        double contractPowerKw,
+        boolean meterAlarmSoundEnabled,
+        boolean shellySheddingEnabled,
+        String shelly1Name,
+        String shelly1Ip,
+        int shelly1Channel,
+        ShellyGen shelly1Gen,
+        int shellyTriggerDelaySec,
+        String enphaseToken
+    ) {
         this.inverterBrand = inverterBrand != null ? inverterBrand : InverterBrand.HUAWEI;
+        this.hasSmartGuard = hasSmartGuard;
         this.ipAddress = ipAddress != null ? ipAddress : "";
         this.port = port;
         this.unitId = unitId;
+        this.wallboxUnitId = Math.min(247, Math.max(0, wallboxUnitId));
         this.froniusDeviceId = Math.max(0, froniusDeviceId);
+        this.solplanetProtocol = solplanetProtocol != null ? solplanetProtocol : SolplanetProtocol.AUTO;
         this.pollingIntervalSeconds = pollingIntervalSeconds;
         this.mockMode = mockMode;
         AppLanguage resolvedLang = AppLanguage.fromKey(languageCode);
@@ -103,6 +231,7 @@ public class AppSettings {
         this.shelly1Channel = Math.max(0, shelly1Channel);
         this.shelly1Gen = shelly1Gen != null ? shelly1Gen : ShellyGen.GEN2;
         this.shellyTriggerDelaySec = Math.max(1, shellyTriggerDelaySec);
+        this.enphaseToken = enphaseToken != null ? enphaseToken.trim() : "";
     }
 
     public AppLanguage getLanguage() {

@@ -19,12 +19,26 @@ public class HuaweiDataSourceTest {
     private static class FakeModbusTcpClient extends ModbusTcpClient {
         private final Map<String, byte[]> registers;
         private final Map<Integer, IOException> errors;
+        private final Map<String, byte[]> unitRegisters;
+        private final Map<String, IOException> unitErrors;
         private boolean connected = false;
         final List<String> queries = new ArrayList<>();
+        final List<String> unitQueries = new ArrayList<>();
 
         FakeModbusTcpClient(Map<String, byte[]> registers, Map<Integer, IOException> errors) {
+            this(registers, errors, new HashMap<>(), new HashMap<>());
+        }
+
+        FakeModbusTcpClient(
+            Map<String, byte[]> registers,
+            Map<Integer, IOException> errors,
+            Map<String, byte[]> unitRegisters,
+            Map<String, IOException> unitErrors
+        ) {
             this.registers = registers;
             this.errors = errors;
+            this.unitRegisters = unitRegisters;
+            this.unitErrors = unitErrors;
         }
 
         @Override
@@ -40,14 +54,23 @@ public class HuaweiDataSourceTest {
         @Override
         public synchronized byte[] readHoldingRegisters(int unitId, int startAddress, int quantity) throws IOException {
             String key = startAddress + ":" + quantity;
+            String unitKey = unitId + ":" + startAddress + ":" + quantity;
             queries.add(key);
+            unitQueries.add(unitKey);
+            IOException unitErr = unitErrors.get(unitId + ":" + startAddress);
+            if (unitErr != null) {
+                throw unitErr;
+            }
             IOException err = errors.get(startAddress);
             if (err != null) {
                 throw err;
             }
-            byte[] data = registers.get(key);
+            byte[] data = unitRegisters.get(unitKey);
             if (data == null) {
-                throw new AssertionError("Unexpected register read: " + key);
+                data = registers.get(key);
+            }
+            if (data == null) {
+                throw new AssertionError("Unexpected register read: " + unitKey);
             }
             return data;
         }
@@ -231,5 +254,75 @@ public class HuaweiDataSourceTest {
 
         assertEquals(7.65, telemetry.dailyYieldKWh, 0.001);
         assertFalse(telemetry.hasBattery);
+    }
+
+    @Test
+    public void testFetchTelemetryWithSmartGuardEnabled() throws Exception {
+        assertEquals(40521, HuaweiRegisters.REG_WALLBOX_STATUS);
+        Map<String, byte[]> registers = new HashMap<>();
+        registers.put(HuaweiRegisters.REG_PV_INPUT_POWER + ":2", int32Bytes(4100));
+        registers.put(HuaweiRegisters.REG_ACTIVE_POWER + ":2", int32Bytes(5000));
+        registers.put(HuaweiRegisters.REG_DAILY_YIELD + ":2", uint32Bytes(800L));
+        registers.put(HuaweiRegisters.REG_GRID_POWER + ":2", int32Bytes(-500));
+        registers.put(HuaweiRegisters.REG_BATTERY_SOC + ":1", uint16Bytes(500));
+        registers.put(HuaweiRegisters.REG_BATTERY_POWER + ":2", int32Bytes(800));
+        registers.put(
+            HuaweiRegisters.REG_BATTERY_DAY_CHARGE + ":4",
+            concat(uint32Bytes(100L), uint32Bytes(50L))
+        );
+
+        Map<String, byte[]> unitRegisters = new HashMap<>();
+        unitRegisters.put("7:" + HuaweiRegisters.REG_WALLBOX_POWER + ":2", uint32Bytes(3680L));
+        unitRegisters.put("7:" + HuaweiRegisters.REG_WALLBOX_SESSION_ENERGY + ":2", uint32Bytes(1245L));
+        unitRegisters.put("7:" + HuaweiRegisters.REG_WALLBOX_STATUS + ":1", uint16Bytes(4));
+
+        FakeModbusTcpClient fakeClient = new FakeModbusTcpClient(registers, new HashMap<>(), unitRegisters, new HashMap<>());
+        HuaweiDataSource dataSource = new HuaweiDataSource("192.168.1.100", 502, 1, true, 7, fakeClient);
+        SolarTelemetry telemetry = dataSource.fetchTelemetry();
+
+        assertEquals(4100, telemetry.pvPowerW);
+        assertEquals(-500, telemetry.gridPowerW);
+        // House load excludes Wallbox charging power: max(0, 5000 - (-500) - 3680) = 1820 W
+        assertEquals(1820, telemetry.loadPowerW);
+        assertEquals(8.50, telemetry.dailyYieldKWh, 0.001);
+        assertTrue(telemetry.hasBattery);
+        assertTrue(telemetry.hasWallbox);
+        assertEquals(3680, telemetry.wallboxPowerW);
+        assertEquals(12.45, telemetry.wallboxSessionKwh, 0.001);
+        assertEquals(4, telemetry.wallboxStatus);
+        assertTrue(fakeClient.unitQueries.contains("7:" + HuaweiRegisters.REG_WALLBOX_POWER + ":2"));
+        assertTrue(fakeClient.unitQueries.contains("7:40521:1"));
+    }
+
+    @Test
+    public void testFetchTelemetryWithSmartGuardFallsBackToEmmaGridAndIsolatesWallboxFailure() throws Exception {
+        Map<String, byte[]> registers = new HashMap<>();
+        registers.put(HuaweiRegisters.REG_PV_INPUT_POWER + ":2", int32Bytes(2200));
+        registers.put(HuaweiRegisters.REG_ACTIVE_POWER + ":2", int32Bytes(2100));
+        registers.put(HuaweiRegisters.REG_DAILY_YIELD + ":2", uint32Bytes(600L));
+        registers.put(HuaweiRegisters.REG_EMMA_GRID_POWER + ":2", int32Bytes(900));
+        registers.put(HuaweiRegisters.REG_BATTERY_SOC + ":1", uint16Bytes(0));
+        registers.put(HuaweiRegisters.REG_BATTERY_POWER + ":2", int32Bytes(0));
+        registers.put(
+            HuaweiRegisters.REG_BATTERY_DAY_CHARGE + ":4",
+            concat(uint32Bytes(0L), uint32Bytes(0L))
+        );
+
+        Map<Integer, IOException> errors = new HashMap<>();
+        errors.put(HuaweiRegisters.REG_GRID_POWER, new ModbusPacket.ModbusException("Illegal Data Address", 0x02));
+
+        Map<String, IOException> unitErrors = new HashMap<>();
+        unitErrors.put("2:" + HuaweiRegisters.REG_WALLBOX_POWER, new IOException("Wallbox offline"));
+
+        FakeModbusTcpClient fakeClient = new FakeModbusTcpClient(registers, errors, new HashMap<>(), unitErrors);
+        HuaweiDataSource dataSource = new HuaweiDataSource("192.168.1.100", 502, 1, true, 2, fakeClient);
+        SolarTelemetry telemetry = dataSource.fetchTelemetry();
+
+        assertEquals(900, telemetry.gridPowerW);
+        assertEquals(1200, telemetry.loadPowerW);
+        assertFalse(telemetry.hasWallbox);
+        assertEquals(0, telemetry.wallboxPowerW);
+        assertEquals(0.0, telemetry.wallboxSessionKwh, 0.001);
+        assertEquals(0, telemetry.wallboxStatus);
     }
 }

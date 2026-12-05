@@ -26,7 +26,12 @@ data class SolarTelemetry(
     val isConnected: Boolean = false,
     val hasBattery: Boolean = true,
     val hasMeter: Boolean = true,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val wallboxPowerW: Int = 0,
+    val wallboxSessionKwh: Double = 0.0,
+    val wallboxStatus: Int = 0,
+    val hasWallbox: Boolean = false,
+    val isBackupMode: Boolean = false
 ) {
     /** Alias preserved for UI components displaying house consumption in Watts. */
     val houseConsumptionW: Int
@@ -53,4 +58,29 @@ data class SolarTelemetry(
     val formattedBatteryPower: String get() = formatWattsOrKw(batteryPowerW)
     val formattedDailyYield: String get() = String.format(Locale.US, "%.2f kWh", dailyYieldKWh)
     val formattedBatterySoc: String get() = String.format(Locale.US, "%.1f%%", batterySoc)
+    val formattedWallboxPower: String get() = formatWattsOrKw(wallboxPowerW)
+    val formattedWallboxSession: String get() = String.format(Locale.US, "%.2f kWh", wallboxSessionKwh)
+    val wallboxStatusEnum: WallboxStatus get() = WallboxStatus.fromCode(wallboxStatus, wallboxPowerW)
+}
+
+/**
+ * Normalized operating states for a Huawei Wallbox / Smart Charger (Register 40521).
+ */
+enum class WallboxStatus(val code: Int) {
+    AVAILABLE(0),
+    CONNECTED(1),
+    CHARGING(4),
+    PAUSED(5),
+    FAULT(6);
+
+    companion object {
+        fun fromCode(code: Int, powerW: Int = 0): WallboxStatus = when {
+            powerW > 50 -> CHARGING
+            code == 4 -> CHARGING
+            code in 1..3 -> CONNECTED
+            code == 5 -> PAUSED
+            code == 6 -> FAULT
+            else -> AVAILABLE
+        }
+    }
 }

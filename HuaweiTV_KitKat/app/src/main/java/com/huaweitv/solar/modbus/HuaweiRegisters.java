@@ -20,6 +20,18 @@ public final class HuaweiRegisters {
     /** Grid Power from Power Meter (W, INT32, 2 reg, positive = export, negative = import) */
     public static final int REG_GRID_POWER = 37113;
 
+    /** EMMA / SmartGuard Grid Power fallback register (W, INT32, 2 reg, positive = export, negative = import) */
+    public static final int REG_EMMA_GRID_POWER = 30005;
+
+    /** Wallbox / Smart Charger Active Power (W, UINT32, 2 reg) */
+    public static final int REG_WALLBOX_POWER = 40500;
+
+    /** Wallbox / Smart Charger Current Session Energy (kWh, UINT32, 2 reg, divide by 100.0) */
+    public static final int REG_WALLBOX_SESSION_ENERGY = 40502;
+
+    /** Wallbox / Smart Charger Operating Status (UINT16, 1 reg) */
+    public static final int REG_WALLBOX_STATUS = 40521;
+
     /** Battery State of Charge (%, UINT16, 1 reg, divide by 10.0) */
     public static final int REG_BATTERY_SOC = 37760;
 

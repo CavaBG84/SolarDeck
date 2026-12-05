@@ -34,6 +34,10 @@ public class ModbusTcpClient {
     }
 
     public synchronized void ensureConnected(String host, int port) throws IOException, InterruptedException {
+        ensureConnected(host, port, 1500L);
+    }
+
+    public synchronized void ensureConnected(String host, int port, long connectDelayMs) throws IOException, InterruptedException {
         if (isConnected() && host.equals(currentHost) && port == currentPort) {
             return;
         }
@@ -53,17 +57,27 @@ public class ModbusTcpClient {
         this.currentHost = host;
         this.currentPort = port;
 
-        // Mandatory Huawei delay: Dongle drops connection if queried too quickly after handshake
-        Thread.sleep(1500);
+        // Post-connect delay (mandatory 1500ms for Huawei Dongle)
+        if (connectDelayMs > 0L) {
+            Thread.sleep(connectDelayMs);
+        }
     }
 
     public synchronized byte[] readHoldingRegisters(int unitId, int startAddress, int quantity) throws IOException {
+        return readRegisters(HuaweiRegisters.FC_READ_HOLDING_REGISTERS, unitId, startAddress, quantity);
+    }
+
+    public synchronized byte[] readInputRegisters(int unitId, int startAddress, int quantity) throws IOException {
+        return readRegisters(SolplanetRegisters.FC_READ_INPUT_REGISTERS, unitId, startAddress, quantity);
+    }
+
+    private byte[] readRegisters(int functionCode, int unitId, int startAddress, int quantity) throws IOException {
         if (!isConnected()) {
             throw new IOException("Socket non connesso");
         }
 
         int txId = transactionCounter.getAndIncrement() & 0xFFFF;
-        byte[] request = ModbusPacket.buildReadHoldingRegistersRequest(txId, unitId, startAddress, quantity);
+        byte[] request = ModbusPacket.buildReadRegistersRequest(txId, unitId, functionCode, startAddress, quantity);
 
         outStream.write(request);
         outStream.flush();
@@ -83,7 +97,7 @@ public class ModbusTcpClient {
             throw new EOFException("Connessione chiusa dall'inverter durante la lettura del Function Code");
         }
 
-        // Check for exception (highest bit set, e.g. 0x83)
+        // Check for exception (highest bit set, e.g. 0x83, 0x84)
         if ((fcByte & 0x80) != 0) {
             int exceptionCode = inStream.read();
             throw new ModbusPacket.ModbusException(
@@ -92,7 +106,7 @@ public class ModbusTcpClient {
             );
         }
 
-        if (fcByte != HuaweiRegisters.FC_READ_HOLDING_REGISTERS) {
+        if (fcByte != functionCode) {
             throw new IOException("Function Code inatteso: " + fcByte);
         }
 

@@ -39,7 +39,9 @@ open class ModbusTcpClient {
      * Establishes socket connection if not already open to the specified host:port.
      * Enforces the mandatory 1500ms post-connect delay required by Huawei inverters.
      */
-    open suspend fun ensureConnected(host: String, port: Int) = withContext(Dispatchers.IO) {
+    open suspend fun ensureConnected(host: String, port: Int) = ensureConnected(host, port, 1500L)
+
+    open suspend fun ensureConnected(host: String, port: Int, connectDelayMs: Long) = withContext(Dispatchers.IO) {
         if (isConnected && currentHost == host && currentPort == port) {
             return@withContext
         }
@@ -61,8 +63,10 @@ open class ModbusTcpClient {
         currentHost = host
         currentPort = port
 
-        // MANDATORY Huawei delay: Dongle drops connection if queried immediately after TCP handshake
-        delay(1500)
+        // Post-connect delay (mandatory 1500ms for Huawei Dongle)
+        if (connectDelayMs > 0L) {
+            delay(connectDelayMs)
+        }
     }
 
     /**
@@ -73,13 +77,30 @@ open class ModbusTcpClient {
         unitId: Int,
         startAddress: Int,
         quantity: Int
+    ): ByteArray = readRegisters(HuaweiRegisters.FC_READ_HOLDING_REGISTERS, unitId, startAddress, quantity)
+
+    /**
+     * Reads input registers using Function Code 04.
+     * Returns raw register bytes (quantity * 2 bytes).
+     */
+    open suspend fun readInputRegisters(
+        unitId: Int,
+        startAddress: Int,
+        quantity: Int
+    ): ByteArray = readRegisters(SolplanetRegisters.FC_READ_INPUT_REGISTERS, unitId, startAddress, quantity)
+
+    private suspend fun readRegisters(
+        functionCode: Int,
+        unitId: Int,
+        startAddress: Int,
+        quantity: Int
     ): ByteArray = withContext(Dispatchers.IO) {
         val activeSocket = socket ?: throw IOException("Socket non connesso")
         val activeIn = inStream ?: throw IOException("InputStream non disponibile")
         val activeOut = outStream ?: throw IOException("OutputStream non disponibile")
 
         val txId = transactionCounter.getAndIncrement() and 0xFFFF
-        val request = ModbusPacket.buildReadHoldingRegistersRequest(txId, unitId, startAddress, quantity)
+        val request = ModbusPacket.buildReadRegistersRequest(txId, unitId, functionCode, startAddress, quantity)
 
         // Send request
         activeOut.write(request)
@@ -103,7 +124,7 @@ open class ModbusTcpClient {
         val fcByte = activeIn.read()
         if (fcByte == -1) throw EOFException("Connessione chiusa dall'inverter durante la lettura del Function Code")
 
-        // Check for Modbus Exception (FC with highest bit set, e.g. 0x83)
+        // Check for Modbus Exception (FC with highest bit set, e.g. 0x83, 0x84)
         if ((fcByte and 0x80) != 0) {
             val exceptionCode = activeIn.read()
             throw ModbusPacket.ModbusException(
@@ -112,7 +133,7 @@ open class ModbusTcpClient {
             )
         }
 
-        if (fcByte != HuaweiRegisters.FC_READ_HOLDING_REGISTERS) {
+        if (fcByte != functionCode) {
             throw IOException("Risposta con Function Code inatteso: $fcByte")
         }
 

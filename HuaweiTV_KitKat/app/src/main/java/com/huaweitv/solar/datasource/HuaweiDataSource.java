@@ -19,16 +19,71 @@ public class HuaweiDataSource implements InverterDataSource {
     private final String ipAddress;
     private final int port;
     private final int unitId;
+    private final boolean hasSmartGuard;
+    private final int wallboxUnitId;
     private final ModbusTcpClient modbusClient;
 
+    private static final class SmartGuardMeterResult {
+        final int gridPowerW;
+        final int loadPowerW;
+        final int wallboxPowerW;
+        final double wallboxSessionKwh;
+        final int wallboxStatus;
+        final boolean hasWallbox;
+        final boolean isBackupMode;
+
+        SmartGuardMeterResult(
+            int gridPowerW,
+            int loadPowerW,
+            int wallboxPowerW,
+            double wallboxSessionKwh,
+            int wallboxStatus,
+            boolean hasWallbox,
+            boolean isBackupMode
+        ) {
+            this.gridPowerW = gridPowerW;
+            this.loadPowerW = loadPowerW;
+            this.wallboxPowerW = wallboxPowerW;
+            this.wallboxSessionKwh = wallboxSessionKwh;
+            this.wallboxStatus = wallboxStatus;
+            this.hasWallbox = hasWallbox;
+            this.isBackupMode = isBackupMode;
+        }
+    }
+
     public HuaweiDataSource(String ipAddress, int port, int unitId) {
-        this(ipAddress, port, unitId, new ModbusTcpClient());
+        this(ipAddress, port, unitId, false, 2, new ModbusTcpClient());
+    }
+
+    public HuaweiDataSource(String ipAddress, int port, int unitId, boolean hasSmartGuard) {
+        this(ipAddress, port, unitId, hasSmartGuard, 2, new ModbusTcpClient());
+    }
+
+    public HuaweiDataSource(String ipAddress, int port, int unitId, boolean hasSmartGuard, int wallboxUnitId) {
+        this(ipAddress, port, unitId, hasSmartGuard, wallboxUnitId, new ModbusTcpClient());
     }
 
     public HuaweiDataSource(String ipAddress, int port, int unitId, ModbusTcpClient modbusClient) {
+        this(ipAddress, port, unitId, false, 2, modbusClient);
+    }
+
+    public HuaweiDataSource(String ipAddress, int port, int unitId, boolean hasSmartGuard, ModbusTcpClient modbusClient) {
+        this(ipAddress, port, unitId, hasSmartGuard, 2, modbusClient);
+    }
+
+    public HuaweiDataSource(
+        String ipAddress,
+        int port,
+        int unitId,
+        boolean hasSmartGuard,
+        int wallboxUnitId,
+        ModbusTcpClient modbusClient
+    ) {
         this.ipAddress = ipAddress != null ? ipAddress.trim() : "";
         this.port = port;
         this.unitId = unitId;
+        this.hasSmartGuard = hasSmartGuard;
+        this.wallboxUnitId = Math.min(247, Math.max(0, wallboxUnitId));
         this.modbusClient = modbusClient;
     }
 
@@ -65,9 +120,12 @@ public class HuaweiDataSource implements InverterDataSource {
             double inverterDailyYieldKWh = parsedInverterYield != null ? parsedInverterYield : 0.0;
             Thread.sleep(200);
 
-            // 4. Read Grid Power (Reg 37113, INT32, 2 reg)
-            byte[] gridBytes = modbusClient.readHoldingRegisters(unitId, HuaweiRegisters.REG_GRID_POWER, 2);
-            int gridPowerW = ModbusPacket.parseInt32(gridBytes, 0);
+            // 4. Read Grid Power & House Load (+ Wallbox on SmartGuard / EMMA)
+            SmartGuardMeterResult meterResult = hasSmartGuard
+                ? readSmartGuardMeterAndLoad(activePowerW)
+                : readStandardMeterAndLoad(activePowerW);
+            int gridPowerW = meterResult.gridPowerW;
+            int loadPowerW = meterResult.loadPowerW;
             Thread.sleep(200);
 
             // 5. Read Battery SoC (Reg 37760, UINT16, 1 reg, /10.0)
@@ -110,7 +168,6 @@ public class HuaweiDataSource implements InverterDataSource {
                 batDailyDischargeKwh
             );
 
-            int loadPowerW = Math.max(0, activePowerW - gridPowerW);
             boolean hasBattery = batterySoc > 0.0
                 || batteryPowerW != 0
                 || batDailyChargeKwh > 0.0
@@ -128,7 +185,12 @@ public class HuaweiDataSource implements InverterDataSource {
                 true,
                 hasBattery,
                 true,
-                null
+                null,
+                meterResult.wallboxPowerW,
+                meterResult.wallboxSessionKwh,
+                meterResult.wallboxStatus,
+                meterResult.hasWallbox,
+                meterResult.isBackupMode
             );
         } catch (SocketTimeoutException e) {
             if (unitId != 0) {
@@ -146,6 +208,77 @@ public class HuaweiDataSource implements InverterDataSource {
     @Override
     public boolean isConnected() {
         return modbusClient.isConnected();
+    }
+
+    /**
+     * Reads standard Huawei DTSU666-H / inverter meter register 37113 (INT32: + export, - import)
+     * and computes house consumption as max(0, activePowerW - gridPowerW).
+     */
+    private SmartGuardMeterResult readStandardMeterAndLoad(int activePowerW) throws IOException {
+        byte[] gridBytes = modbusClient.readHoldingRegisters(unitId, HuaweiRegisters.REG_GRID_POWER, 2);
+        int gridPowerW = ModbusPacket.parseInt32(gridBytes, 0);
+        int loadPowerW = Math.max(0, activePowerW - gridPowerW);
+        return new SmartGuardMeterResult(gridPowerW, loadPowerW, 0, 0.0, 0, false, false);
+    }
+
+    /**
+     * Reads SmartGuard / EMMA grid power (register 37113 with fallback to EMMA register 30005)
+     * and performs an isolated read on {@link #wallboxUnitId} for Wallbox power (40500),
+     * session energy (40502), and operating status (40521).
+     */
+    private SmartGuardMeterResult readSmartGuardMeterAndLoad(int activePowerW) throws IOException, InterruptedException {
+        int gridPowerW;
+        try {
+            byte[] gridBytes = modbusClient.readHoldingRegisters(unitId, HuaweiRegisters.REG_GRID_POWER, 2);
+            gridPowerW = ModbusPacket.parseInt32(gridBytes, 0);
+        } catch (Exception ignored) {
+            Thread.sleep(200);
+            byte[] emmaBytes = modbusClient.readHoldingRegisters(unitId, HuaweiRegisters.REG_EMMA_GRID_POWER, 2);
+            gridPowerW = ModbusPacket.parseInt32(emmaBytes, 0);
+        }
+
+        int wallboxPowerW = 0;
+        double wallboxSessionKwh = 0.0;
+        int wallboxStatus = 0;
+        boolean hasWallbox = false;
+
+        try {
+            Thread.sleep(200);
+            byte[] wbPowerBytes = modbusClient.readHoldingRegisters(wallboxUnitId, HuaweiRegisters.REG_WALLBOX_POWER, 2);
+            long rawWbPower = ModbusPacket.parseUInt32(wbPowerBytes, 0);
+            wallboxPowerW = (rawWbPower == HuaweiRegisters.UINT32_INVALID) ? 0 : Math.max(0, (int) rawWbPower);
+
+            Thread.sleep(200);
+            byte[] wbSessionBytes = modbusClient.readHoldingRegisters(wallboxUnitId, HuaweiRegisters.REG_WALLBOX_SESSION_ENERGY, 2);
+            Double parsedSession = parseEnergyKWh(wbSessionBytes, 0);
+            wallboxSessionKwh = parsedSession != null ? parsedSession : 0.0;
+
+            Thread.sleep(200);
+            byte[] wbStatusBytes = modbusClient.readHoldingRegisters(wallboxUnitId, HuaweiRegisters.REG_WALLBOX_STATUS, 1);
+            wallboxStatus = ModbusPacket.parseUInt16(wbStatusBytes, 0);
+            hasWallbox = true;
+        } catch (InterruptedException ie) {
+            throw ie;
+        } catch (Exception ignored) {
+            wallboxPowerW = 0;
+            wallboxSessionKwh = 0.0;
+            wallboxStatus = 0;
+            hasWallbox = false;
+        }
+
+        int loadPowerW = hasWallbox
+            ? Math.max(0, activePowerW - gridPowerW - wallboxPowerW)
+            : Math.max(0, activePowerW - gridPowerW);
+
+        return new SmartGuardMeterResult(
+            gridPowerW,
+            loadPowerW,
+            wallboxPowerW,
+            wallboxSessionKwh,
+            wallboxStatus,
+            hasWallbox,
+            false
+        );
     }
 
     /**

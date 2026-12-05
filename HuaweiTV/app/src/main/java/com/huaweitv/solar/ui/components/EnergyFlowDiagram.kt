@@ -5,8 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -153,12 +155,15 @@ fun EnergyFlowDiagram(
             ) {
                 // Tier 1: PV (Left) & Casa (Right)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     EnergyNodeCard(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .onGloballyPositioned { coords ->
                                 pvCenter = Offset(
                                     coords.positionInRoot().x + coords.size.width / 2f,
@@ -170,12 +175,14 @@ fun EnergyFlowDiagram(
                         subtitleText = if (solarData.pvPowerW > 10) stringResource(id = R.string.node_pv_active_compact) else stringResource(id = R.string.node_pv_inactive_compact),
                         icon = painterResource(id = R.drawable.ic_sun),
                         accentColor = SolarYellow,
+                        reserveProgressSpace = true,
                         isCompact = true
                     )
 
                     EnergyNodeCard(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .onGloballyPositioned { coords ->
                                 homeCenter = Offset(
                                     coords.positionInRoot().x + coords.size.width / 2f,
@@ -187,6 +194,7 @@ fun EnergyFlowDiagram(
                         subtitleText = stringResource(id = R.string.node_house_subtitle_compact),
                         icon = painterResource(id = R.drawable.ic_home),
                         accentColor = HouseBlue,
+                        reserveProgressSpace = true,
                         isCompact = true
                     )
                 }
@@ -228,7 +236,9 @@ fun EnergyFlowDiagram(
 
                 // Tier 3: Batteria (Left) & Rete (Right)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val batStateText = when {
@@ -242,6 +252,7 @@ fun EnergyFlowDiagram(
                     EnergyNodeCard(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .onGloballyPositioned { coords ->
                                 batteryCenter = Offset(
                                     coords.positionInRoot().x + coords.size.width / 2f,
@@ -267,6 +278,7 @@ fun EnergyFlowDiagram(
                     EnergyNodeCard(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .onGloballyPositioned { coords ->
                                 gridCenter = Offset(
                                     coords.positionInRoot().x + coords.size.width / 2f,
@@ -278,6 +290,7 @@ fun EnergyFlowDiagram(
                         subtitleText = gridStateText,
                         icon = painterResource(id = R.drawable.ic_grid),
                         accentColor = gridAccent,
+                        reserveProgressSpace = true,
                         isCompact = true
                     )
                 }
@@ -294,13 +307,16 @@ fun EnergyFlowDiagram(
             ) {
                 // TOP ROW: PV (Left) and CASA (Right)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(colSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     EnergyNodeCard(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .onGloballyPositioned { coords ->
                                 pvCenter = Offset(
                                     coords.positionInRoot().x + coords.size.width / 2f,
@@ -312,6 +328,7 @@ fun EnergyFlowDiagram(
                         subtitleText = if (solarData.pvPowerW > 10) stringResource(id = R.string.node_pv_active) else stringResource(id = R.string.node_pv_inactive),
                         icon = painterResource(id = R.drawable.ic_sun),
                         accentColor = SolarYellow,
+                        reserveProgressSpace = true,
                         isCompact = isCompact
                     )
 
@@ -357,6 +374,7 @@ fun EnergyFlowDiagram(
                     EnergyNodeCard(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .onGloballyPositioned { coords ->
                                 homeCenter = Offset(
                                     coords.positionInRoot().x + coords.size.width / 2f,
@@ -368,13 +386,16 @@ fun EnergyFlowDiagram(
                         subtitleText = stringResource(id = R.string.node_house_subtitle),
                         icon = painterResource(id = R.drawable.ic_home),
                         accentColor = HouseBlue,
+                        reserveProgressSpace = true,
                         isCompact = isCompact
                     )
                 }
 
                 // BOTTOM ROW: BATTERY (Left) and RETE (Right)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(colSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -389,6 +410,7 @@ fun EnergyFlowDiagram(
                     EnergyNodeCard(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .onGloballyPositioned { coords ->
                                 batteryCenter = Offset(
                                     coords.positionInRoot().x + coords.size.width / 2f,
@@ -417,6 +439,7 @@ fun EnergyFlowDiagram(
                     EnergyNodeCard(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .onGloballyPositioned { coords ->
                                 gridCenter = Offset(
                                     coords.positionInRoot().x + coords.size.width / 2f,
@@ -428,6 +451,7 @@ fun EnergyFlowDiagram(
                         subtitleText = gridStateText,
                         icon = painterResource(id = R.drawable.ic_grid),
                         accentColor = gridAccent,
+                        reserveProgressSpace = true,
                         isCompact = isCompact
                     )
                 }

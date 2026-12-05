@@ -269,6 +269,73 @@
                 android:textSize="26sp"
                 android:textStyle="bold" />
         </RelativeLayout>
+
+        <!-- Card Wallbox (SmartGuard / EMMA, visibile solo con SmartGuard attivo) -->
+        <RelativeLayout
+            android:id="@+id/card_wallbox"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:layout_marginLeft="12dp"
+            android:background="@drawable/bg_tv_card_selector"
+            android:focusable="true"
+            android:focusableInTouchMode="false"
+            android:paddingStart="20dp"
+            android:paddingLeft="20dp"
+            android:paddingEnd="20dp"
+            android:paddingRight="20dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_alignParentLeft="true"
+                android:layout_toStartOf="@id/tv_wallbox_power"
+                android:layout_toLeftOf="@id/tv_wallbox_power"
+                android:layout_marginEnd="8dp"
+                android:layout_marginRight="8dp"
+                android:layout_centerVertical="true"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/wallbox_title"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/tv_wallbox_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/wallbox_status_offline"
+                    android:textColor="@color/text_muted"
+                    android:textSize="11sp"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_wallbox_power"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentRight="true"
+                android:layout_centerVertical="true"
+                android:text="0 W"
+                android:textColor="@color/house_blue"
+                android:textSize="26sp"
+                android:textStyle="bold"
+                android:singleLine="true" />
+        </RelativeLayout>
     </LinearLayout>
 
 </LinearLayout>

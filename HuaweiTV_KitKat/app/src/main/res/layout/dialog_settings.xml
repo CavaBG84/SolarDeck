@@ -239,43 +239,466 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
-            <Button
-                android:id="@+id/btn_inverter_huawei"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_weight="1"
-                android:layout_marginEnd="6dp"
-                android:layout_marginRight="6dp"
-                android:background="@drawable/bg_button_selector"
-                android:focusable="true"
-                android:nextFocusUp="@+id/btn_lang_it"
-                android:nextFocusDown="@+id/et_ip"
-                android:text="@string/settings_brand_huawei"
-                android:textColor="@color/text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:singleLine="true"
-                android:ellipsize="end" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btn_inverter_fronius"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:layout_marginLeft="6dp"
-                android:background="@drawable/bg_button_selector"
-                android:focusable="true"
-                android:nextFocusUp="@+id/btn_lang_de"
-                android:nextFocusDown="@+id/et_ip"
-                android:text="@string/settings_brand_fronius"
+                <Button
+                    android:id="@+id/btn_inverter_huawei"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_lang_it"
+                    android:nextFocusRight="@+id/btn_inverter_fronius"
+                    android:nextFocusDown="@+id/btn_inverter_solplanet"
+                    android:text="@string/settings_brand_huawei"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+
+                <Button
+                    android:id="@+id/btn_inverter_fronius"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusLeft="@+id/btn_inverter_huawei"
+                    android:nextFocusUp="@+id/btn_lang_en"
+                    android:nextFocusDown="@+id/btn_inverter_zcs"
+                    android:text="@string/settings_brand_fronius"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_inverter_solplanet"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_inverter_huawei"
+                    android:nextFocusRight="@+id/btn_inverter_zcs"
+                    android:nextFocusDown="@+id/btn_inverter_sungrow"
+                    android:text="@string/settings_brand_solplanet"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+
+                <Button
+                    android:id="@+id/btn_inverter_zcs"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusLeft="@+id/btn_inverter_solplanet"
+                    android:nextFocusUp="@+id/btn_inverter_fronius"
+                    android:nextFocusDown="@+id/btn_inverter_sma"
+                    android:text="@string/settings_brand_zcs"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_inverter_sungrow"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_inverter_solplanet"
+                    android:nextFocusRight="@+id/btn_inverter_sma"
+                    android:nextFocusDown="@+id/btn_inverter_solaredge"
+                    android:text="@string/settings_brand_sungrow"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+
+                <Button
+                    android:id="@+id/btn_inverter_sma"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusLeft="@+id/btn_inverter_sungrow"
+                    android:nextFocusUp="@+id/btn_inverter_zcs"
+                    android:nextFocusDown="@+id/btn_inverter_goodwe"
+                    android:text="@string/settings_brand_sma"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_inverter_solaredge"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_inverter_sungrow"
+                    android:nextFocusRight="@+id/btn_inverter_goodwe"
+                    android:nextFocusDown="@+id/btn_inverter_growatt"
+                    android:text="@string/settings_brand_solaredge"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+
+                <Button
+                    android:id="@+id/btn_inverter_goodwe"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusLeft="@+id/btn_inverter_solaredge"
+                    android:nextFocusUp="@+id/btn_inverter_sma"
+                    android:nextFocusDown="@+id/btn_inverter_solis"
+                    android:text="@string/settings_brand_goodwe"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_inverter_growatt"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_inverter_solaredge"
+                    android:nextFocusRight="@+id/btn_inverter_solis"
+                    android:nextFocusDown="@+id/btn_inverter_enphase"
+                    android:text="@string/settings_brand_growatt"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+
+                <Button
+                    android:id="@+id/btn_inverter_solis"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusLeft="@+id/btn_inverter_growatt"
+                    android:nextFocusUp="@+id/btn_inverter_goodwe"
+                    android:nextFocusDown="@+id/btn_inverter_viessmann"
+                    android:text="@string/settings_brand_solis"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_inverter_enphase"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_inverter_growatt"
+                    android:nextFocusRight="@+id/btn_inverter_viessmann"
+                    android:nextFocusDown="@+id/btn_huawei_smartguard_toggle"
+                    android:text="@string/settings_brand_enphase"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+
+                <Button
+                    android:id="@+id/btn_inverter_viessmann"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusLeft="@+id/btn_inverter_enphase"
+                    android:nextFocusUp="@+id/btn_inverter_solis"
+                    android:nextFocusDown="@+id/btn_huawei_smartguard_toggle"
+                    android:text="@string/settings_brand_viessmann"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Conditional Solplanet Protocol Selector (Visible only when Solplanet is selected) -->
+        <LinearLayout
+            android:id="@+id/layout_solplanet_protocol"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_label_solplanet_protocol"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp"
-                android:textStyle="bold"
-                android:singleLine="true"
-                android:ellipsize="end" />
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_solplanet_proto_auto"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_inverter_solplanet"
+                    android:nextFocusRight="@+id/btn_solplanet_proto_modbus"
+                    android:nextFocusDown="@+id/et_ip"
+                    android:text="@string/settings_solplanet_proto_auto"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true" />
+
+                <Button
+                    android:id="@+id/btn_solplanet_proto_modbus"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusLeft="@+id/btn_solplanet_proto_auto"
+                    android:nextFocusRight="@+id/btn_solplanet_proto_http"
+                    android:nextFocusUp="@+id/btn_inverter_solplanet"
+                    android:nextFocusDown="@+id/et_ip"
+                    android:text="@string/settings_solplanet_proto_modbus"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true" />
+
+                <Button
+                    android:id="@+id/btn_solplanet_proto_http"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginLeft="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusLeft="@+id/btn_solplanet_proto_modbus"
+                    android:nextFocusUp="@+id/btn_inverter_solplanet"
+                    android:nextFocusDown="@+id/et_ip"
+                    android:text="@string/settings_solplanet_proto_http"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:singleLine="true" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Conditional Huawei SmartGuard Toggle (Visible only when Huawei is selected) -->
+        <Button
+            android:id="@+id/btn_huawei_smartguard_toggle"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_button_selector"
+            android:focusable="true"
+            android:nextFocusUp="@+id/btn_inverter_huawei"
+            android:nextFocusDown="@+id/et_ip"
+            android:text="@string/settings_huawei_smartguard_title"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:singleLine="true"
+            android:ellipsize="end" />
+
+        <!-- Conditional Wallbox Modbus Unit ID (Visible only when Huawei + SmartGuard enabled) -->
+        <LinearLayout
+            android:id="@+id/layout_wallbox_unit_id"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_label_wallbox_unit_id"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/et_wallbox_unit_id"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_edit_text_selector"
+                android:digits="0123456789"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:inputType="number"
+                android:maxLength="3"
+                android:nextFocusUp="@+id/btn_huawei_smartguard_toggle"
+                android:nextFocusDown="@+id/btn_wallbox_unit_preset_1"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="2"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_wallbox_unit_preset_1"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/et_wallbox_unit_id"
+                    android:nextFocusDown="@+id/et_ip"
+                    android:text="ID 1"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_wallbox_unit_preset_2"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginRight="4dp"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/et_wallbox_unit_id"
+                    android:nextFocusDown="@+id/et_ip"
+                    android:text="ID 2"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_wallbox_unit_preset_3"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_button_selector"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/et_wallbox_unit_id"
+                    android:nextFocusDown="@+id/et_ip"
+                    android:text="ID 3"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- IP Address Section -->
@@ -385,6 +808,70 @@
                         android:textColor="@color/text_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_port_preset_1502"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_button_selector"
+                        android:focusable="true"
+                        android:nextFocusUp="@+id/et_port"
+                        android:nextFocusDown="@+id/btn_poll_10"
+                        android:text="1502"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/btn_port_preset_8484"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="4dp"
+                        android:layout_marginRight="4dp"
+                        android:background="@drawable/bg_button_selector"
+                        android:focusable="true"
+                        android:nextFocusUp="@+id/et_port"
+                        android:nextFocusDown="@+id/btn_poll_5"
+                        android:text="8484"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/btn_port_preset_80"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="4dp"
+                        android:layout_marginRight="4dp"
+                        android:background="@drawable/bg_button_selector"
+                        android:focusable="true"
+                        android:nextFocusUp="@+id/et_port"
+                        android:nextFocusDown="@+id/btn_poll_5"
+                        android:text="80"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/btn_port_preset_443"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_button_selector"
+                        android:focusable="true"
+                        android:nextFocusUp="@+id/et_port"
+                        android:nextFocusDown="@+id/et_enphase_token"
+                        android:text="443"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -448,6 +935,23 @@
                         android:textStyle="bold" />
 
                     <Button
+                        android:id="@+id/btn_unit_preset_247"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="4dp"
+                        android:layout_marginRight="4dp"
+                        android:background="@drawable/bg_button_selector"
+                        android:focusable="true"
+                        android:nextFocusUp="@+id/et_unit_id"
+                        android:nextFocusDown="@+id/btn_poll_15"
+                        android:text="ID 247"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <Button
                         android:id="@+id/btn_unit_preset_1"
                         android:layout_width="0dp"
                         android:layout_height="30dp"
@@ -476,6 +980,23 @@
                         android:textColor="@color/text_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_unit_preset_3"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginLeft="4dp"
+                        android:background="@drawable/bg_button_selector"
+                        android:focusable="true"
+                        android:nextFocusUp="@+id/et_unit_id"
+                        android:nextFocusDown="@+id/btn_poll_5"
+                        android:text="ID 3"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -552,6 +1073,43 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- Dynamic Enphase Fields (Optional IQ Gateway Bearer Token) -->
+        <LinearLayout
+            android:id="@+id/layout_enphase_token"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_label_enphase_token"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/et_enphase_token"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_edit_text_selector"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:hint="@string/settings_hint_enphase_token"
+                android:inputType="text"
+                android:nextFocusUp="@+id/btn_port_preset_80"
+                android:nextFocusDown="@+id/btn_poll_5"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_muted"
+                android:textSize="13sp"
+                android:textStyle="normal" />
         </LinearLayout>
 
         <!-- Polling Interval -->

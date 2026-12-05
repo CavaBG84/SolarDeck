@@ -29,6 +29,34 @@ public class SolarTelemetry {
     public boolean hasMeter = true;
     public String errorMessage = null;
 
+    public int wallboxPowerW = 0;
+    public double wallboxSessionKwh = 0.0;
+    public int wallboxStatus = 0;
+    public boolean hasWallbox = false;
+    public boolean isBackupMode = false;
+
+    public enum WallboxStatus {
+        AVAILABLE(0),
+        CONNECTED(1),
+        CHARGING(4),
+        PAUSED(5),
+        FAULT(6);
+
+        public final int code;
+
+        WallboxStatus(int code) {
+            this.code = code;
+        }
+
+        public static WallboxStatus fromCode(int code, int powerW) {
+            if (powerW > 50 || code == 4) return CHARGING;
+            if (code >= 1 && code <= 3) return CONNECTED;
+            if (code == 5) return PAUSED;
+            if (code == 6) return FAULT;
+            return AVAILABLE;
+        }
+    }
+
     public SolarTelemetry() {}
 
     public SolarTelemetry(int pvPowerW, int activePowerW, double dailyYieldKWh, int gridPowerW, double batterySoc, int batteryPowerW) {
@@ -62,6 +90,32 @@ public class SolarTelemetry {
         boolean hasMeter,
         String errorMessage
     ) {
+        this(
+            pvPowerW, activePowerW, loadPowerW, dailyYieldKWh, gridPowerW,
+            batterySoc, batteryPowerW, timestamp, isConnected, hasBattery, hasMeter, errorMessage,
+            0, 0.0, 0, false, false
+        );
+    }
+
+    public SolarTelemetry(
+        int pvPowerW,
+        int activePowerW,
+        int loadPowerW,
+        double dailyYieldKWh,
+        int gridPowerW,
+        double batterySoc,
+        int batteryPowerW,
+        long timestamp,
+        boolean isConnected,
+        boolean hasBattery,
+        boolean hasMeter,
+        String errorMessage,
+        int wallboxPowerW,
+        double wallboxSessionKwh,
+        int wallboxStatus,
+        boolean hasWallbox,
+        boolean isBackupMode
+    ) {
         this.pvPowerW = pvPowerW;
         this.activePowerW = activePowerW;
         this.loadPowerW = Math.max(0, loadPowerW);
@@ -74,6 +128,11 @@ public class SolarTelemetry {
         this.hasBattery = hasBattery;
         this.hasMeter = hasMeter;
         this.errorMessage = errorMessage;
+        this.wallboxPowerW = Math.max(0, wallboxPowerW);
+        this.wallboxSessionKwh = Math.max(0.0, wallboxSessionKwh);
+        this.wallboxStatus = wallboxStatus;
+        this.hasWallbox = hasWallbox;
+        this.isBackupMode = isBackupMode;
     }
 
     public int getHouseConsumptionW() {
@@ -127,5 +186,17 @@ public class SolarTelemetry {
 
     public String getFormattedBatterySoc() {
         return String.format(Locale.US, "%.1f%%", batterySoc);
+    }
+
+    public String getFormattedWallboxPower() {
+        return formatWattsOrKw(wallboxPowerW);
+    }
+
+    public String getFormattedWallboxSession() {
+        return String.format(Locale.US, "%.2f kWh", wallboxSessionKwh);
+    }
+
+    public WallboxStatus getWallboxStatusEnum() {
+        return WallboxStatus.fromCode(wallboxStatus, wallboxPowerW);
     }
 }

@@ -8,6 +8,8 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.text.TextPaint;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
 import com.huaweitv.solar.R;
@@ -47,6 +49,7 @@ public class EnergyFlowView extends View {
     private final Paint textSubtitlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint scratchTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
 
     private float density;
     private float cardCornerRadius;
@@ -228,12 +231,16 @@ public class EnergyFlowView extends View {
 
         drawVectorIcon(canvas, iconCx, iconCy, dp(12), accentColor, iconType);
 
+        float contentMaxWidth = Math.max(0f, rect.width() - pad * 2f);
+        float titleX = rect.left + pad + iconSize + dp(14);
+        float titleMaxWidth = Math.max(0f, rect.right - pad - titleX);
+
         textTitlePaint.setColor(colorTextSecondary);
-        canvas.drawText(title, rect.left + pad + iconSize + dp(14), iconCy + dp(5), textTitlePaint);
+        drawSingleLineFittedText(canvas, title, titleX, iconCy + dp(5), titleMaxWidth, textTitlePaint, dp(9));
 
         textValuePaint.setColor(colorTextPrimary);
         float valueY = iconCy + dp(38);
-        canvas.drawText(value, rect.left + pad, valueY, textValuePaint);
+        drawSingleLineFittedText(canvas, value, rect.left + pad, valueY, contentMaxWidth, textValuePaint, dp(14));
 
         float subtitleY = valueY + dp(22);
         if (batterySoc != null) {
@@ -255,7 +262,33 @@ public class EnergyFlowView extends View {
         }
 
         textSubtitlePaint.setColor(accentColor);
-        canvas.drawText(subtitle, rect.left + pad, subtitleY, textSubtitlePaint);
+        drawSingleLineFittedText(canvas, subtitle, rect.left + pad, subtitleY, contentMaxWidth, textSubtitlePaint, dp(9));
+    }
+
+    /**
+     * Draws single-line text constrained within maxWidth without wrapping or resizing the card.
+     * Compatible with Android API 19 (KitKat) and newer.
+     */
+    private void drawSingleLineFittedText(
+            Canvas canvas,
+            String text,
+            float x,
+            float baselineY,
+            float maxWidth,
+            Paint basePaint,
+            float minTextSizePx
+    ) {
+        if (text == null || text.isEmpty() || maxWidth <= 0f) return;
+
+        scratchTextPaint.set(basePaint);
+        float measured = scratchTextPaint.measureText(text);
+        if (measured > maxWidth) {
+            float scaledSize = Math.max(minTextSizePx, basePaint.getTextSize() * (maxWidth / measured));
+            scratchTextPaint.setTextSize(scaledSize);
+        }
+
+        String fitted = TextUtils.ellipsize(text, scratchTextPaint, maxWidth, TextUtils.TruncateAt.END).toString();
+        canvas.drawText(fitted, x, baselineY, scratchTextPaint);
     }
 
     private void drawCentralHub(Canvas canvas, float cx, float cy, float r) {

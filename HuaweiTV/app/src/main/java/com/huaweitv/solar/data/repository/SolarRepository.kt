@@ -71,17 +71,27 @@ class SolarRepository(
         while (scope.isActive) {
             try {
                 if (!dataSource.isConnected()) {
-                    val isFronius = settings.inverterBrand == InverterBrand.FRONIUS
-                    val actionLabel = if (isFronius) {
-                        "Lettura Fronius $ip:$port..."
-                    } else {
-                        "Connessione a $ip:$port..."
+                    val brand = settings.inverterBrand
+                    val actionLabel = when (brand) {
+                        InverterBrand.FRONIUS -> "Lettura Fronius $ip:$port..."
+                        InverterBrand.SOLPLANET -> "Connessione Solplanet $ip:$port..."
+                        InverterBrand.ZCS_AZZURRO -> "Connessione ZCS Azzurro $ip:$port..."
+                        InverterBrand.SUNGROW -> "Connessione Sungrow $ip:$port..."
+                        InverterBrand.SMA -> "Connessione SMA $ip:$port..."
+                        InverterBrand.SOLAREDGE -> "Connessione SolarEdge $ip:$port..."
+                        InverterBrand.GOODWE -> "Connessione GoodWe $ip:$port..."
+                        InverterBrand.GROWATT -> "Connessione Growatt $ip:$port..."
+                        InverterBrand.SOLIS -> "Connessione Solis $ip:$port..."
+                        InverterBrand.ENPHASE -> "Connessione Enphase $ip:$port..."
+                        InverterBrand.VIESSMANN -> "Connessione Viessmann $ip:$port..."
+                        InverterBrand.HUAWEI -> "Connessione a $ip:$port..."
                     }
                     _connectionState.value = ConnectionState.Connecting(
                         message = actionLabel,
                         ip = ip,
                         port = port,
-                        isFronius = isFronius
+                        isFronius = (brand == InverterBrand.FRONIUS),
+                        brand = brand
                     )
                     dataSource.connect()
                 }

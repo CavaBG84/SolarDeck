@@ -64,4 +64,14 @@ class SolarTelemetryTest {
         assertEquals("3.50 kW", data.formatWattsOrKw(3500))
         assertEquals("1.25 kW", data.formatWattsOrKw(-1250))
     }
+
+    @Test
+    fun testWallboxStatusMapping() {
+        assertEquals(WallboxStatus.AVAILABLE, WallboxStatus.fromCode(0, 0))
+        assertEquals(WallboxStatus.CONNECTED, WallboxStatus.fromCode(2, 0))
+        assertEquals(WallboxStatus.CHARGING, WallboxStatus.fromCode(4, 0))
+        assertEquals(WallboxStatus.CHARGING, WallboxStatus.fromCode(1, 3600))
+        assertEquals(WallboxStatus.PAUSED, WallboxStatus.fromCode(5, 0))
+        assertEquals(WallboxStatus.FAULT, WallboxStatus.fromCode(6, 0))
+    }
 }

@@ -22,6 +22,21 @@ object HuaweiRegisters {
      */
     const val REG_GRID_POWER = 37113
 
+    /**
+     * Huawei EMMA / SmartGuard Grid Active Power fallback register in Watts (INT32, 2 registers)
+     * Positive (+) = Export to grid, Negative (-) = Import from grid
+     */
+    const val REG_EMMA_GRID_POWER = 30005
+
+    /** Wallbox / Smart Charger Active Power in Watts (UINT32, 2 registers) */
+    const val REG_WALLBOX_POWER = 40500
+
+    /** Wallbox / Smart Charger Current Session Energy in kWh (UINT32, 2 registers, scale factor: divide by 100.0) */
+    const val REG_WALLBOX_SESSION_ENERGY = 40502
+
+    /** Wallbox / Smart Charger Operating Status (UINT16, 1 register) */
+    const val REG_WALLBOX_STATUS = 40521
+
     /** Battery State of Charge in % (UINT16, 1 register, scale factor: divide by 10.0) */
     const val REG_BATTERY_SOC = 37760
 

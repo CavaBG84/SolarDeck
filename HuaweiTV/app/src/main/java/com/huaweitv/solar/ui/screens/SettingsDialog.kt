@@ -52,6 +52,7 @@ import com.huaweitv.solar.data.model.AppLanguage
 import com.huaweitv.solar.data.model.AppSettings
 import com.huaweitv.solar.data.model.InverterBrand
 import com.huaweitv.solar.data.model.ShellyGen
+import com.huaweitv.solar.data.model.SolplanetProtocol
 import com.huaweitv.solar.ui.components.FocusableTvCard
 import com.huaweitv.solar.ui.theme.BatteryGreen
 import com.huaweitv.solar.ui.theme.DarkCardBg
@@ -102,6 +103,7 @@ fun SettingsDialog(
 
     // 1. Inverter settings
     var inverterBrand by remember { mutableStateOf(currentSettings.inverterBrand) }
+    var hasSmartGuard by remember { mutableStateOf(currentSettings.hasSmartGuard) }
     var ipText by remember { mutableStateOf(currentSettings.ipAddress) }
     var portText by remember {
         mutableStateOf((if (currentSettings.port in 1..65535) currentSettings.port else 502).toString())
@@ -109,9 +111,14 @@ fun SettingsDialog(
     var unitIdText by remember {
         mutableStateOf((if (currentSettings.unitId >= 0) currentSettings.unitId else 1).toString())
     }
+    var wallboxUnitIdText by remember {
+        mutableStateOf((if (currentSettings.wallboxUnitId in 0..247) currentSettings.wallboxUnitId else 2).toString())
+    }
     var froniusDeviceIdText by remember {
         mutableStateOf((if (currentSettings.froniusDeviceId >= 0) currentSettings.froniusDeviceId else 1).toString())
     }
+    var solplanetProtocol by remember { mutableStateOf(currentSettings.solplanetProtocol) }
+    var enphaseTokenText by remember { mutableStateOf(currentSettings.enphaseToken) }
     var pollInterval by remember {
         mutableIntStateOf(if (currentSettings.pollingIntervalSeconds > 0) currentSettings.pollingIntervalSeconds else 10)
     }
@@ -140,7 +147,27 @@ fun SettingsDialog(
     var shellyTestMessage by remember { mutableStateOf<String?>(null) }
 
     val huaweiPortPresets = listOf("502", "6607")
+    val solplanetPortPresets = listOf("502", "8484", "80")
+    val zcsPortPresets = listOf("502")
+    val sungrowPortPresets = listOf("502")
+    val smaPortPresets = listOf("502")
+    val solarEdgePortPresets = listOf("1502", "502")
+    val goodWePortPresets = listOf("502")
+    val growattPortPresets = listOf("502")
+    val solisPortPresets = listOf("502")
+    val enphasePortPresets = listOf("80", "443")
+    val viessmannPortPresets = listOf("502")
     val unitPresets = listOf("0", "1", "2")
+    val solplanetUnitPresets = listOf("1", "2", "3")
+    val zcsUnitPresets = listOf("1", "2", "3")
+    val sungrowUnitPresets = listOf("1", "2", "3")
+    val smaUnitPresets = listOf("1", "2", "3")
+    val solarEdgeUnitPresets = listOf("1", "2", "3")
+    val goodWeUnitPresets = listOf("247", "1", "2")
+    val growattUnitPresets = listOf("1", "2", "3")
+    val solisUnitPresets = listOf("1", "2", "3")
+    val viessmannUnitPresets = listOf("1", "2", "3")
+    val wallboxUnitPresets = listOf("1", "2", "3")
     val froniusIdPresets = listOf("1", "2")
     val pollingPresets = listOf(5, 10, 15, 30)
     val contractPowerPresets = listOf("3.0", "4.5", "6.0")
@@ -167,9 +194,20 @@ fun SettingsDialog(
 
         val portInt: Int
         val unitInt: Int
+        val wallboxUnitInt: Int
         val froniusDevIdInt: Int
 
-        if (inverterBrand == InverterBrand.HUAWEI) {
+        if (inverterBrand == InverterBrand.HUAWEI
+            || inverterBrand == InverterBrand.SOLPLANET
+            || inverterBrand == InverterBrand.ZCS_AZZURRO
+            || inverterBrand == InverterBrand.SUNGROW
+            || inverterBrand == InverterBrand.SMA
+            || inverterBrand == InverterBrand.SOLAREDGE
+            || inverterBrand == InverterBrand.GOODWE
+            || inverterBrand == InverterBrand.GROWATT
+            || inverterBrand == InverterBrand.SOLIS
+            || inverterBrand == InverterBrand.VIESSMANN
+        ) {
             val parsedPort = portText.trim().toIntOrNull()
             if (parsedPort == null || parsedPort !in 1..65535) {
                 validationError = context.getString(R.string.err_invalid_port)
@@ -180,8 +218,29 @@ fun SettingsDialog(
                 validationError = context.getString(R.string.err_invalid_unit_id)
                 return
             }
+            val parsedWallboxUnit = if (inverterBrand == InverterBrand.HUAWEI && hasSmartGuard) {
+                wallboxUnitIdText.trim().toIntOrNull().also { parsed ->
+                    if (parsed == null || parsed !in 0..247) {
+                        validationError = context.getString(R.string.err_invalid_wallbox_unit_id)
+                        return
+                    }
+                } ?: 2
+            } else {
+                wallboxUnitIdText.trim().toIntOrNull()?.takeIf { it in 0..247 } ?: 2
+            }
             portInt = parsedPort
             unitInt = parsedUnit
+            wallboxUnitInt = parsedWallboxUnit
+            froniusDevIdInt = froniusDeviceIdText.trim().toIntOrNull()?.coerceAtLeast(0) ?: 1
+        } else if (inverterBrand == InverterBrand.ENPHASE) {
+            val parsedPort = portText.trim().toIntOrNull()
+            if (parsedPort == null || parsedPort !in 1..65535) {
+                validationError = context.getString(R.string.err_invalid_port)
+                return
+            }
+            portInt = parsedPort
+            unitInt = unitIdText.trim().toIntOrNull()?.takeIf { it in 0..247 } ?: 1
+            wallboxUnitInt = wallboxUnitIdText.trim().toIntOrNull()?.takeIf { it in 0..247 } ?: 2
             froniusDevIdInt = froniusDeviceIdText.trim().toIntOrNull()?.coerceAtLeast(0) ?: 1
         } else {
             val parsedDevId = froniusDeviceIdText.trim().toIntOrNull()
@@ -191,6 +250,7 @@ fun SettingsDialog(
             }
             portInt = portText.trim().toIntOrNull()?.takeIf { it in 1..65535 } ?: 502
             unitInt = unitIdText.trim().toIntOrNull()?.takeIf { it in 0..247 } ?: 1
+            wallboxUnitInt = wallboxUnitIdText.trim().toIntOrNull()?.takeIf { it in 0..247 } ?: 2
             froniusDevIdInt = parsedDevId
         }
 
@@ -226,10 +286,13 @@ fun SettingsDialog(
         onSave(
             AppSettings(
                 inverterBrand = inverterBrand,
+                hasSmartGuard = hasSmartGuard,
                 ipAddress = trimmedIp,
                 port = portInt,
                 unitId = unitInt,
+                wallboxUnitId = wallboxUnitInt,
                 froniusDeviceId = froniusDevIdInt,
+                solplanetProtocol = solplanetProtocol,
                 pollingIntervalSeconds = pollInterval,
                 mockMode = mockMode,
                 languageCode = selectedLanguage.code,
@@ -241,7 +304,8 @@ fun SettingsDialog(
                 shelly1Ip = trimmedShellyIp,
                 shelly1Channel = shellyChannelInt,
                 shelly1Gen = shelly1Gen,
-                shellyTriggerDelaySec = shellyDelayInt
+                shellyTriggerDelaySec = shellyDelayInt,
+                enphaseToken = enphaseTokenText.trim()
             )
         )
         onDismiss()
@@ -394,36 +458,110 @@ fun SettingsDialog(
                         )
                     )
                     Spacer(modifier = Modifier.height(4.dp))
+                    val selectBrand: (InverterBrand) -> Unit = { brand ->
+                        val previousBrand = inverterBrand
+                        if (previousBrand != brand) {
+                            val trimmedUnit = unitIdText.trim()
+                            val trimmedPort = portText.trim()
+                            if (brand == InverterBrand.SMA) {
+                                if (trimmedUnit.isEmpty() || trimmedUnit == "0" || trimmedUnit == "1" || trimmedUnit == "247") {
+                                    unitIdText = "3"
+                                }
+                                if (trimmedPort.isEmpty() || trimmedPort == "80" || trimmedPort == "443" || trimmedPort == "8484" || trimmedPort == "6607" || trimmedPort == "1502") {
+                                    portText = "502"
+                                }
+                            } else if (brand == InverterBrand.GOODWE) {
+                                if (trimmedUnit.isEmpty() || trimmedUnit == "0" || trimmedUnit == "1" || trimmedUnit == "3") {
+                                    unitIdText = "247"
+                                }
+                                if (trimmedPort.isEmpty() || trimmedPort == "80" || trimmedPort == "443" || trimmedPort == "8484" || trimmedPort == "6607" || trimmedPort == "1502") {
+                                    portText = "502"
+                                }
+                            } else if (brand == InverterBrand.ENPHASE) {
+                                if (trimmedPort.isEmpty() || trimmedPort == "502" || trimmedPort == "6607" || trimmedPort == "1502" || trimmedPort == "8484") {
+                                    portText = "80"
+                                }
+                            } else if (brand == InverterBrand.SOLAREDGE) {
+                                if (trimmedPort.isEmpty() || trimmedPort == "502" || trimmedPort == "6607" || trimmedPort == "8484" || trimmedPort == "80" || trimmedPort == "443") {
+                                    portText = "1502"
+                                }
+                                if ((previousBrand == InverterBrand.SMA && trimmedUnit == "3") ||
+                                    (previousBrand == InverterBrand.GOODWE && trimmedUnit == "247")
+                                ) {
+                                    unitIdText = "1"
+                                }
+                            } else {
+                                if (((previousBrand == InverterBrand.SMA && trimmedUnit == "3") ||
+                                        (previousBrand == InverterBrand.GOODWE && trimmedUnit == "247")) &&
+                                    (brand == InverterBrand.SOLPLANET || brand == InverterBrand.ZCS_AZZURRO || brand == InverterBrand.SUNGROW || brand == InverterBrand.HUAWEI || brand == InverterBrand.GROWATT || brand == InverterBrand.SOLIS || brand == InverterBrand.VIESSMANN)
+                                ) {
+                                    unitIdText = "1"
+                                }
+                                if (((previousBrand == InverterBrand.SOLAREDGE && trimmedPort == "1502") ||
+                                        (previousBrand == InverterBrand.ENPHASE && (trimmedPort == "80" || trimmedPort == "443"))) &&
+                                    (brand == InverterBrand.SOLPLANET || brand == InverterBrand.ZCS_AZZURRO || brand == InverterBrand.SUNGROW || brand == InverterBrand.HUAWEI || brand == InverterBrand.GROWATT || brand == InverterBrand.SOLIS || brand == InverterBrand.VIESSMANN)
+                                ) {
+                                    portText = "502"
+                                }
+                            }
+                            inverterBrand = brand
+                        }
+                        validationError = null
+                    }
                     if (isPortrait) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             InverterBrand.entries.forEach { brand ->
                                 InverterBrandOptionCard(
                                     brand = brand,
                                     isSelected = inverterBrand == brand,
-                                    onSelect = {
-                                        inverterBrand = brand
-                                        validationError = null
-                                    }
+                                    onSelect = { selectBrand(brand) }
                                 )
                             }
                         }
                     } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            InverterBrand.entries.forEach { brand ->
-                                InverterBrandOptionCard(
-                                    modifier = Modifier.weight(1f),
-                                    brand = brand,
-                                    isSelected = inverterBrand == brand,
-                                    onSelect = {
-                                        inverterBrand = brand
-                                        validationError = null
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            InverterBrand.entries.chunked(2).forEach { rowBrands ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowBrands.forEach { brand ->
+                                        InverterBrandOptionCard(
+                                            modifier = Modifier.weight(1f),
+                                            brand = brand,
+                                            isSelected = inverterBrand == brand,
+                                            onSelect = { selectBrand(brand) }
+                                        )
                                     }
-                                )
+                                    if (rowBrands.size == 1) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
                             }
                         }
+                    }
+                }
+
+                // Conditional Huawei SmartGuard option (shown immediately under brand selector only for Huawei)
+                if (inverterBrand == InverterBrand.HUAWEI) {
+                    ToggleSettingRow(
+                        title = stringResource(id = R.string.settings_huawei_smartguard_title),
+                        subtitle = stringResource(id = R.string.settings_huawei_smartguard_subtitle),
+                        checked = hasSmartGuard,
+                        accentColor = SolarYellow,
+                        onToggle = { hasSmartGuard = !hasSmartGuard }
+                    )
+
+                    if (hasSmartGuard) {
+                        NumericConfigFieldWithPresets(
+                            label = stringResource(id = R.string.settings_label_wallbox_unit_id),
+                            value = wallboxUnitIdText,
+                            maxLength = 3,
+                            presets = wallboxUnitPresets,
+                            presetPrefix = "ID ",
+                            onValueChange = { wallboxUnitIdText = it; validationError = null },
+                            onSelectPreset = { wallboxUnitIdText = it; validationError = null }
+                        )
                     }
                 }
 
@@ -441,13 +579,105 @@ fun SettingsDialog(
                 )
 
                 // Dynamic Fields based on selected InverterBrand
-                if (inverterBrand == InverterBrand.HUAWEI) {
+                if (inverterBrand == InverterBrand.SOLPLANET) {
+                    Column {
+                        Text(
+                            text = stringResource(id = R.string.settings_label_solplanet_protocol),
+                            style = typography.labelSmall.copy(
+                                color = TextSecondary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            )
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SolplanetProtocol.entries.forEach { proto ->
+                                val isSelected = solplanetProtocol == proto
+                                val protoLabel = when (proto) {
+                                    SolplanetProtocol.AUTO -> stringResource(id = R.string.settings_solplanet_proto_auto)
+                                    SolplanetProtocol.MODBUS_TCP -> stringResource(id = R.string.settings_solplanet_proto_modbus)
+                                    SolplanetProtocol.HTTP_API -> stringResource(id = R.string.settings_solplanet_proto_http)
+                                }
+                                FocusableTvCard(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { solplanetProtocol = proto },
+                                    shape = RoundedCornerShape(8.dp),
+                                    focusedBorderColor = SolarYellow,
+                                    unfocusedBorderColor = if (isSelected) SolarYellow else DarkCardBorder
+                                ) { isFocused ->
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = protoLabel,
+                                            style = typography.bodyMedium.copy(
+                                                color = if (isFocused || isSelected) TextPrimary else TextSecondary,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                fontSize = 11.sp
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (inverterBrand == InverterBrand.HUAWEI
+            || inverterBrand == InverterBrand.SOLPLANET
+            || inverterBrand == InverterBrand.ZCS_AZZURRO
+            || inverterBrand == InverterBrand.SUNGROW
+            || inverterBrand == InverterBrand.SMA
+            || inverterBrand == InverterBrand.SOLAREDGE
+            || inverterBrand == InverterBrand.GOODWE
+            || inverterBrand == InverterBrand.GROWATT
+            || inverterBrand == InverterBrand.SOLIS
+            || inverterBrand == InverterBrand.VIESSMANN
+        ) {
+                    val activePortLabel = when (inverterBrand) {
+                        InverterBrand.SOLPLANET -> stringResource(id = R.string.settings_label_solplanet_port)
+                        InverterBrand.SOLAREDGE -> stringResource(id = R.string.settings_label_solaredge_port)
+                        else -> stringResource(id = R.string.settings_label_port)
+                    }
+                    val activePortPresets = when (inverterBrand) {
+                        InverterBrand.SOLPLANET -> solplanetPortPresets
+                        InverterBrand.ZCS_AZZURRO -> zcsPortPresets
+                        InverterBrand.SUNGROW -> sungrowPortPresets
+                        InverterBrand.SMA -> smaPortPresets
+                        InverterBrand.SOLAREDGE -> solarEdgePortPresets
+                        InverterBrand.GOODWE -> goodWePortPresets
+                        InverterBrand.GROWATT -> growattPortPresets
+                        InverterBrand.SOLIS -> solisPortPresets
+                        InverterBrand.VIESSMANN -> viessmannPortPresets
+                        else -> huaweiPortPresets
+                    }
+                    val activeUnitPresets = when (inverterBrand) {
+                        InverterBrand.SOLPLANET -> solplanetUnitPresets
+                        InverterBrand.ZCS_AZZURRO -> zcsUnitPresets
+                        InverterBrand.SUNGROW -> sungrowUnitPresets
+                        InverterBrand.SMA -> smaUnitPresets
+                        InverterBrand.SOLAREDGE -> solarEdgeUnitPresets
+                        InverterBrand.GOODWE -> goodWeUnitPresets
+                        InverterBrand.GROWATT -> growattUnitPresets
+                        InverterBrand.SOLIS -> solisUnitPresets
+                        InverterBrand.VIESSMANN -> viessmannUnitPresets
+                        else -> unitPresets
+                    }
+
                     if (isPortrait) {
                         NumericConfigFieldWithPresets(
-                            label = stringResource(id = R.string.settings_label_port),
+                            label = activePortLabel,
                             value = portText,
                             maxLength = 5,
-                            presets = huaweiPortPresets,
+                            presets = activePortPresets,
                             presetPrefix = "",
                             onValueChange = { portText = it; validationError = null },
                             onSelectPreset = { portText = it; validationError = null }
@@ -456,7 +686,7 @@ fun SettingsDialog(
                             label = stringResource(id = R.string.settings_label_unit_id),
                             value = unitIdText,
                             maxLength = 3,
-                            presets = unitPresets,
+                            presets = activeUnitPresets,
                             presetPrefix = "ID ",
                             onValueChange = { unitIdText = it; validationError = null },
                             onSelectPreset = { unitIdText = it; validationError = null }
@@ -468,10 +698,10 @@ fun SettingsDialog(
                         ) {
                             NumericConfigFieldWithPresets(
                                 modifier = Modifier.weight(1f),
-                                label = stringResource(id = R.string.settings_label_port),
+                                label = activePortLabel,
                                 value = portText,
                                 maxLength = 5,
-                                presets = huaweiPortPresets,
+                                presets = activePortPresets,
                                 presetPrefix = "",
                                 onValueChange = { portText = it; validationError = null },
                                 onSelectPreset = { portText = it; validationError = null }
@@ -481,13 +711,34 @@ fun SettingsDialog(
                                 label = stringResource(id = R.string.settings_label_unit_id),
                                 value = unitIdText,
                                 maxLength = 3,
-                                presets = unitPresets,
+                                presets = activeUnitPresets,
                                 presetPrefix = "ID ",
                                 onValueChange = { unitIdText = it; validationError = null },
                                 onSelectPreset = { unitIdText = it; validationError = null }
                             )
                         }
                     }
+                } else if (inverterBrand == InverterBrand.ENPHASE) {
+                    NumericConfigFieldWithPresets(
+                        label = stringResource(id = R.string.settings_label_enphase_port),
+                        value = portText,
+                        maxLength = 5,
+                        presets = enphasePortPresets,
+                        presetPrefix = "",
+                        onValueChange = { portText = it; validationError = null },
+                        onSelectPreset = { portText = it; validationError = null }
+                    )
+                    TvInputField(
+                        label = stringResource(id = R.string.settings_label_enphase_token),
+                        value = enphaseTokenText,
+                        placeholder = stringResource(id = R.string.settings_hint_enphase_token),
+                        onValueChange = {
+                            enphaseTokenText = it
+                            validationError = null
+                        },
+                        keyboardType = KeyboardType.Text,
+                        focusedBorderColor = SolarYellow
+                    )
                 } else {
                     NumericConfigFieldWithPresets(
                         label = stringResource(id = R.string.settings_label_fronius_id),
@@ -949,10 +1200,19 @@ private fun InverterBrandOptionCard(
     onSelect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val label = if (brand == InverterBrand.FRONIUS) {
-        stringResource(id = R.string.settings_brand_fronius)
-    } else {
-        stringResource(id = R.string.settings_brand_huawei)
+    val label = when (brand) {
+        InverterBrand.FRONIUS -> stringResource(id = R.string.settings_brand_fronius)
+        InverterBrand.SOLPLANET -> stringResource(id = R.string.settings_brand_solplanet)
+        InverterBrand.ZCS_AZZURRO -> stringResource(id = R.string.settings_brand_zcs)
+        InverterBrand.SUNGROW -> stringResource(id = R.string.settings_brand_sungrow)
+        InverterBrand.SMA -> stringResource(id = R.string.settings_brand_sma)
+        InverterBrand.SOLAREDGE -> stringResource(id = R.string.settings_brand_solaredge)
+        InverterBrand.GOODWE -> stringResource(id = R.string.settings_brand_goodwe)
+        InverterBrand.GROWATT -> stringResource(id = R.string.settings_brand_growatt)
+        InverterBrand.SOLIS -> stringResource(id = R.string.settings_brand_solis)
+        InverterBrand.ENPHASE -> stringResource(id = R.string.settings_brand_enphase)
+        InverterBrand.VIESSMANN -> stringResource(id = R.string.settings_brand_viessmann)
+        InverterBrand.HUAWEI -> stringResource(id = R.string.settings_brand_huawei)
     }
 
     FocusableTvCard(

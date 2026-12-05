@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huaweitv.solar.R
 import com.huaweitv.solar.data.model.ConnectionState
+import com.huaweitv.solar.data.model.InverterBrand
 import com.huaweitv.solar.ui.theme.DarkCardBg
 import com.huaweitv.solar.ui.theme.LocalTvTypography
 import com.huaweitv.solar.ui.theme.SolarYellow
@@ -80,8 +81,28 @@ fun StatusBar(
     val (statusColor, statusText) = when (connectionState) {
         is ConnectionState.Connected -> StatusConnected to stringResource(id = R.string.status_connected, connectionState.ip, connectionState.port)
         is ConnectionState.Connecting -> StatusConnecting to when {
-            connectionState.ip.isNotEmpty() && connectionState.isFronius ->
+            connectionState.ip.isNotEmpty() && (connectionState.isFronius || connectionState.brand == InverterBrand.FRONIUS) ->
                 stringResource(id = R.string.status_connecting_fronius, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.SOLPLANET ->
+                stringResource(id = R.string.status_connecting_solplanet, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.ZCS_AZZURRO ->
+                stringResource(id = R.string.status_connecting_zcs, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.SUNGROW ->
+                stringResource(id = R.string.status_connecting_sungrow, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.SMA ->
+                stringResource(id = R.string.status_connecting_sma, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.SOLAREDGE ->
+                stringResource(id = R.string.status_connecting_solaredge, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.GOODWE ->
+                stringResource(id = R.string.status_connecting_goodwe, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.GROWATT ->
+                stringResource(id = R.string.status_connecting_growatt, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.SOLIS ->
+                stringResource(id = R.string.status_connecting_solis, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.ENPHASE ->
+                stringResource(id = R.string.status_connecting_enphase, connectionState.ip, connectionState.port)
+            connectionState.ip.isNotEmpty() && connectionState.brand == InverterBrand.VIESSMANN ->
+                stringResource(id = R.string.status_connecting_viessmann, connectionState.ip, connectionState.port)
             connectionState.ip.isNotEmpty() ->
                 stringResource(id = R.string.status_connecting_huawei, connectionState.ip, connectionState.port)
             connectionState.message.isNotBlank() -> connectionState.message

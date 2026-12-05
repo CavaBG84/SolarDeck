@@ -145,8 +145,10 @@ public class SettingsModelTest {
     public void testDefaultAppSettings() {
         AppSettings settings = new AppSettings();
         assertEquals(InverterBrand.HUAWEI, settings.inverterBrand);
+        assertFalse(settings.hasSmartGuard);
         assertEquals(502, settings.port);
         assertEquals(1, settings.unitId);
+        assertEquals(2, settings.wallboxUnitId);
         assertEquals(1, settings.froniusDeviceId);
         assertEquals(10, settings.pollingIntervalSeconds);
         assertFalse(settings.mockMode);
@@ -220,5 +222,220 @@ public class SettingsModelTest {
             assertEquals(code, loaded.languageCode);
             assertEquals(code, loaded.getLanguage().code);
         }
+    }
+
+    @Test
+    public void testSaveAndLoadHasSmartGuardInPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        AppSettings initial = SettingsRepository.loadFromPreferences(prefs);
+        assertFalse(initial.hasSmartGuard);
+        assertEquals(2, initial.wallboxUnitId);
+
+        AppSettings enabled = new AppSettings(
+            InverterBrand.HUAWEI, true, "", 502, 1, 5, 1, 10, false,
+            "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, enabled);
+        AppSettings loadedEnabled = SettingsRepository.loadFromPreferences(prefs);
+        assertTrue(loadedEnabled.hasSmartGuard);
+        assertEquals(5, loadedEnabled.wallboxUnitId);
+
+        AppSettings disabled = new AppSettings(
+            InverterBrand.HUAWEI, false, "", 502, 1, 3, 1, 10, false,
+            "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, disabled);
+        AppSettings loadedDisabled = SettingsRepository.loadFromPreferences(prefs);
+        assertFalse(loadedDisabled.hasSmartGuard);
+        assertEquals(3, loadedDisabled.wallboxUnitId);
+    }
+
+    @Test
+    public void testSaveAndLoadSolplanetSettingsInPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        assertEquals(SolplanetProtocol.AUTO, SettingsRepository.loadFromPreferences(prefs).solplanetProtocol);
+
+        AppSettings solplanet = new AppSettings(
+            InverterBrand.SOLPLANET, false, "192.168.1.90", 8484, 3, 2, 1,
+            SolplanetProtocol.MODBUS_TCP, 10, false, "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, solplanet);
+        AppSettings loaded = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.SOLPLANET, loaded.inverterBrand);
+        assertEquals(8484, loaded.getEffectivePort());
+        assertEquals(3, loaded.unitId);
+        assertEquals(SolplanetProtocol.MODBUS_TCP, loaded.solplanetProtocol);
+    }
+
+    @Test
+    public void testSaveAndLoadZcsAzzurroSettingsInPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        AppSettings zcs = new AppSettings(
+            InverterBrand.ZCS_AZZURRO, false, "192.168.1.120", 502, 2, 2, 1,
+            SolplanetProtocol.AUTO, 10, false, "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, zcs);
+        AppSettings loaded = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.ZCS_AZZURRO, loaded.inverterBrand);
+        assertEquals(502, loaded.getEffectivePort());
+        assertEquals(2, loaded.unitId);
+        assertEquals("ZCS Azzurro", loaded.inverterBrand.displayName);
+    }
+
+    @Test
+    public void testSaveAndLoadSungrowSettingsInPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        AppSettings sungrow = new AppSettings(
+            InverterBrand.SUNGROW, false, "192.168.1.130", 502, 1, 2, 1,
+            SolplanetProtocol.AUTO, 10, false, "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, sungrow);
+        AppSettings loaded = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.SUNGROW, loaded.inverterBrand);
+        assertEquals(502, loaded.getEffectivePort());
+        assertEquals(1, loaded.unitId);
+        assertEquals("Sungrow", loaded.inverterBrand.displayName);
+    }
+
+    @Test
+    public void testSaveAndLoadSmaSettingsAndDefaultUnitId3InPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        prefs.edit().putString(SettingsRepository.KEY_INVERTER_BRAND, InverterBrand.SMA.prefValue).apply();
+        AppSettings defaultSma = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.SMA, defaultSma.inverterBrand);
+        assertEquals(502, defaultSma.getEffectivePort());
+        assertEquals(3, defaultSma.unitId);
+
+        AppSettings sma = new AppSettings(
+            InverterBrand.SMA, false, "192.168.1.140", 502, 3, 2, 1,
+            SolplanetProtocol.AUTO, 10, false, "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, sma);
+        AppSettings loaded = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.SMA, loaded.inverterBrand);
+        assertEquals(502, loaded.getEffectivePort());
+        assertEquals(3, loaded.unitId);
+        assertEquals("SMA", loaded.inverterBrand.displayName);
+    }
+
+    @Test
+    public void testSaveAndLoadSolarEdgeSettingsAndDefaultPort1502InPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        prefs.edit().putString(SettingsRepository.KEY_INVERTER_BRAND, InverterBrand.SOLAREDGE.prefValue).apply();
+        AppSettings defaultSolarEdge = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.SOLAREDGE, defaultSolarEdge.inverterBrand);
+        assertEquals(1502, defaultSolarEdge.getEffectivePort());
+        assertEquals(1, defaultSolarEdge.unitId);
+
+        AppSettings solarEdge = new AppSettings(
+            InverterBrand.SOLAREDGE, false, "192.168.1.150", 1502, 2, 2, 1,
+            SolplanetProtocol.AUTO, 10, false, "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, solarEdge);
+        AppSettings loaded = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.SOLAREDGE, loaded.inverterBrand);
+        assertEquals(1502, loaded.getEffectivePort());
+        assertEquals(2, loaded.unitId);
+        assertEquals("SolarEdge", loaded.inverterBrand.displayName);
+    }
+
+    @Test
+    public void testSaveAndLoadGoodWeSettingsAndDefaultUnitId247InPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        prefs.edit().putString("inverter_brand", "GOODWE").apply();
+        AppSettings defaulted = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.GOODWE, defaulted.inverterBrand);
+        assertEquals(502, defaulted.getEffectivePort());
+        assertEquals(247, defaulted.unitId);
+
+        AppSettings goodWe = new AppSettings(
+            InverterBrand.GOODWE, false, "192.168.1.160", 502, 247, 2, 1,
+            SolplanetProtocol.AUTO, 10, false, "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, goodWe);
+
+        AppSettings loaded = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.GOODWE, loaded.inverterBrand);
+        assertEquals(502, loaded.getEffectivePort());
+        assertEquals(247, loaded.unitId);
+        assertEquals("GoodWe", loaded.inverterBrand.displayName);
+    }
+
+    @Test
+    public void testSaveAndLoadGrowattSettingsAndDefaultsInPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        prefs.edit().putString("inverter_brand", "GROWATT").apply();
+        AppSettings defaulted = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.GROWATT, defaulted.inverterBrand);
+        assertEquals(502, defaulted.getEffectivePort());
+        assertEquals(1, defaulted.unitId);
+
+        AppSettings growatt = new AppSettings(
+            InverterBrand.GROWATT, false, "192.168.1.170", 502, 2, 2, 1,
+            SolplanetProtocol.AUTO, 10, false, "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, growatt);
+
+        AppSettings loaded = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.GROWATT, loaded.inverterBrand);
+        assertEquals(502, loaded.getEffectivePort());
+        assertEquals(2, loaded.unitId);
+        assertEquals("Growatt", loaded.inverterBrand.displayName);
+    }
+
+    @Test
+    public void testSaveAndLoadSolisSettingsAndDefaultsInPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        prefs.edit().putString("inverter_brand", "SOLIS").apply();
+        AppSettings defaulted = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.SOLIS, defaulted.inverterBrand);
+        assertEquals(502, defaulted.getEffectivePort());
+        assertEquals(1, defaulted.unitId);
+
+        AppSettings solis = new AppSettings(
+            InverterBrand.SOLIS, false, "192.168.1.180", 502, 3, 2, 1,
+            SolplanetProtocol.AUTO, 10, false, "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15
+        );
+        SettingsRepository.saveToPreferences(prefs, solis);
+
+        AppSettings loaded = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.SOLIS, loaded.inverterBrand);
+        assertEquals(502, loaded.getEffectivePort());
+        assertEquals(3, loaded.unitId);
+        assertEquals("Solis", loaded.inverterBrand.displayName);
+    }
+
+    @Test
+    public void testSaveAndLoadEnphaseSettingsPort80AndTokenInPreferences() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        prefs.edit().putString("inverter_brand", "ENPHASE").apply();
+        AppSettings defaulted = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.ENPHASE, defaulted.inverterBrand);
+        assertEquals(80, defaulted.getEffectivePort());
+        assertEquals("", defaulted.enphaseToken);
+
+        AppSettings enphase = new AppSettings(
+            InverterBrand.ENPHASE, false, "192.168.1.190", 443, 1, 2, 1,
+            SolplanetProtocol.AUTO, 10, false, "it",
+            false, 3.0, true, false, "", "", 0, ShellyGen.GEN2, 15,
+            "eyJraWQiOiJ0ZXN0In0.payload.sig"
+        );
+        SettingsRepository.saveToPreferences(prefs, enphase);
+
+        AppSettings loaded = SettingsRepository.loadFromPreferences(prefs);
+        assertEquals(InverterBrand.ENPHASE, loaded.inverterBrand);
+        assertEquals(443, loaded.getEffectivePort());
+        assertEquals("eyJraWQiOiJ0ZXN0In0.payload.sig", loaded.enphaseToken);
+        assertEquals("Enphase", loaded.inverterBrand.displayName);
     }
 }

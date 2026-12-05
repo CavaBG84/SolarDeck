@@ -19,8 +19,20 @@ class HuaweiDataSource(
     private val ipAddress: String,
     private val port: Int,
     private val unitId: Int,
-    private val modbusClient: ModbusTcpClient = ModbusTcpClient()
+    private val modbusClient: ModbusTcpClient = ModbusTcpClient(),
+    private val hasSmartGuard: Boolean = false,
+    private val wallboxUnitId: Int = 2
 ) : InverterDataSource {
+
+    private data class SmartGuardMeterResult(
+        val gridPowerW: Int,
+        val loadPowerW: Int,
+        val wallboxPowerW: Int = 0,
+        val wallboxSessionKwh: Double = 0.0,
+        val wallboxStatus: Int = 0,
+        val hasWallbox: Boolean = false,
+        val isBackupMode: Boolean = false
+    )
 
     override val brand: InverterBrand = InverterBrand.HUAWEI
 
@@ -49,10 +61,14 @@ class HuaweiDataSource(
             val inverterDailyYieldKWh = parseEnergyKWh(dailyYieldBytes) ?: 0.0
             delay(200)
 
-            // 4. Read Grid Power (Reg 37113, INT32, 2 registers)
-            // Positive = export, Negative = import
-            val gridBytes = modbusClient.readHoldingRegisters(unitId, HuaweiRegisters.REG_GRID_POWER, 2)
-            val gridPowerW = ModbusPacket.parseInt32(gridBytes)
+            // 4. Read Grid Power & House Load (+ Wallbox on SmartGuard / EMMA)
+            val meterResult = if (hasSmartGuard) {
+                readSmartGuardMeterAndLoad(activePowerW)
+            } else {
+                readStandardMeterAndLoad(activePowerW)
+            }
+            val gridPowerW = meterResult.gridPowerW
+            val loadPowerW = meterResult.loadPowerW
             delay(200)
 
             // 5. Read Battery SoC (Reg 37760, UINT16, 1 register, scale factor: divide by 10.0)
@@ -98,7 +114,6 @@ class HuaweiDataSource(
                 batDailyDischargeKwh = batDailyDischargeKwh
             )
 
-            val loadPowerW = (activePowerW - gridPowerW).coerceAtLeast(0)
             val hasBattery = batterySoc > 0.0 ||
                 batteryPowerW != 0 ||
                 batDailyChargeKwh > 0.0 ||
@@ -116,7 +131,12 @@ class HuaweiDataSource(
                 isConnected = true,
                 hasBattery = hasBattery,
                 hasMeter = true,
-                errorMessage = null
+                errorMessage = null,
+                wallboxPowerW = meterResult.wallboxPowerW,
+                wallboxSessionKwh = meterResult.wallboxSessionKwh,
+                wallboxStatus = meterResult.wallboxStatus,
+                hasWallbox = meterResult.hasWallbox,
+                isBackupMode = meterResult.isBackupMode
             )
         } catch (e: SocketTimeoutException) {
             if (unitId != 0) {
@@ -131,6 +151,79 @@ class HuaweiDataSource(
     }
 
     override fun isConnected(): Boolean = modbusClient.isConnected
+
+    /**
+     * Reads standard Huawei DTSU666-H / inverter meter register 37113 (INT32: + export, - import)
+     * and computes house consumption as max(0, activePowerW - gridPowerW).
+     */
+    private suspend fun readStandardMeterAndLoad(activePowerW: Int): SmartGuardMeterResult {
+        val gridBytes = modbusClient.readHoldingRegisters(unitId, HuaweiRegisters.REG_GRID_POWER, 2)
+        val gridPowerW = ModbusPacket.parseInt32(gridBytes)
+        val loadPowerW = (activePowerW - gridPowerW).coerceAtLeast(0)
+        return SmartGuardMeterResult(gridPowerW = gridPowerW, loadPowerW = loadPowerW)
+    }
+
+    /**
+     * Reads SmartGuard / EMMA grid power (register 37113 with fallback to EMMA register 30005)
+     * and performs an isolated read on [wallboxUnitId] for Wallbox power (40500), session energy (40502),
+     * and operating status (40521).
+     */
+    private suspend fun readSmartGuardMeterAndLoad(activePowerW: Int): SmartGuardMeterResult {
+        val gridPowerW = try {
+            val gridBytes = modbusClient.readHoldingRegisters(unitId, HuaweiRegisters.REG_GRID_POWER, 2)
+            ModbusPacket.parseInt32(gridBytes)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            delay(200)
+            val emmaBytes = modbusClient.readHoldingRegisters(unitId, HuaweiRegisters.REG_EMMA_GRID_POWER, 2)
+            ModbusPacket.parseInt32(emmaBytes)
+        }
+
+        var wallboxPowerW = 0
+        var wallboxSessionKwh = 0.0
+        var wallboxStatus = 0
+        var hasWallbox = false
+
+        try {
+            delay(200)
+            val wbPowerBytes = modbusClient.readHoldingRegisters(wallboxUnitId, HuaweiRegisters.REG_WALLBOX_POWER, 2)
+            val rawWbPower = ModbusPacket.parseUInt32(wbPowerBytes)
+            wallboxPowerW = if (rawWbPower == HuaweiRegisters.UINT32_INVALID) 0 else rawWbPower.toInt().coerceAtLeast(0)
+
+            delay(200)
+            val wbSessionBytes = modbusClient.readHoldingRegisters(wallboxUnitId, HuaweiRegisters.REG_WALLBOX_SESSION_ENERGY, 2)
+            wallboxSessionKwh = parseEnergyKWh(wbSessionBytes) ?: 0.0
+
+            delay(200)
+            val wbStatusBytes = modbusClient.readHoldingRegisters(wallboxUnitId, HuaweiRegisters.REG_WALLBOX_STATUS, 1)
+            wallboxStatus = ModbusPacket.parseUInt16(wbStatusBytes)
+            hasWallbox = true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            wallboxPowerW = 0
+            wallboxSessionKwh = 0.0
+            wallboxStatus = 0
+            hasWallbox = false
+        }
+
+        val loadPowerW = if (hasWallbox) {
+            (activePowerW - gridPowerW - wallboxPowerW).coerceAtLeast(0)
+        } else {
+            (activePowerW - gridPowerW).coerceAtLeast(0)
+        }
+
+        return SmartGuardMeterResult(
+            gridPowerW = gridPowerW,
+            loadPowerW = loadPowerW,
+            wallboxPowerW = wallboxPowerW,
+            wallboxSessionKwh = wallboxSessionKwh,
+            wallboxStatus = wallboxStatus,
+            hasWallbox = hasWallbox,
+            isBackupMode = false
+        )
+    }
 
     companion object {
         /**

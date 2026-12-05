@@ -50,8 +50,10 @@ class SettingsModelTest {
     fun testDefaultAppSettings() {
         val settings = AppSettings()
         assertEquals(InverterBrand.HUAWEI, settings.inverterBrand)
+        assertFalse(settings.hasSmartGuard)
         assertEquals(502, settings.port)
         assertEquals(1, settings.unitId)
+        assertEquals(2, settings.wallboxUnitId)
         assertEquals(1, settings.froniusDeviceId)
         assertEquals(10, settings.pollingIntervalSeconds)
         assertFalse(settings.mockMode)
@@ -118,5 +120,239 @@ class SettingsModelTest {
             assertEquals(code, loaded.languageCode)
             assertEquals(code, loaded.appLanguage.code)
         }
+    }
+
+    @Test
+    fun testSaveAndLoadHasSmartGuardInPreferences() {
+        val prefs = InMemorySharedPreferences()
+        val initial = SettingsRepository.loadFromPreferences(prefs)
+        assertFalse(initial.hasSmartGuard)
+        assertEquals(2, initial.wallboxUnitId)
+
+        SettingsRepository.saveToPreferences(
+            prefs,
+            AppSettings(inverterBrand = InverterBrand.HUAWEI, hasSmartGuard = true, wallboxUnitId = 5)
+        )
+        val loadedEnabled = SettingsRepository.loadFromPreferences(prefs)
+        assertTrue(loadedEnabled.hasSmartGuard)
+        assertEquals(5, loadedEnabled.wallboxUnitId)
+
+        SettingsRepository.saveToPreferences(
+            prefs,
+            AppSettings(inverterBrand = InverterBrand.HUAWEI, hasSmartGuard = false, wallboxUnitId = 3)
+        )
+        val loadedDisabled = SettingsRepository.loadFromPreferences(prefs)
+        assertFalse(loadedDisabled.hasSmartGuard)
+        assertEquals(3, loadedDisabled.wallboxUnitId)
+    }
+
+    @Test
+    fun testSaveAndLoadSolplanetSettingsInPreferences() {
+        val prefs = InMemorySharedPreferences()
+        assertEquals(SolplanetProtocol.AUTO, SettingsRepository.loadFromPreferences(prefs).solplanetProtocol)
+
+        SettingsRepository.saveToPreferences(
+            prefs,
+            AppSettings(
+                inverterBrand = InverterBrand.SOLPLANET,
+                ipAddress = "192.168.1.90",
+                port = 8484,
+                unitId = 3,
+                solplanetProtocol = SolplanetProtocol.HTTP_API
+            )
+        )
+        val loaded = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.SOLPLANET, loaded.inverterBrand)
+        assertEquals(8484, loaded.effectivePort())
+        assertEquals(3, loaded.unitId)
+        assertEquals(SolplanetProtocol.HTTP_API, loaded.solplanetProtocol)
+    }
+
+    @Test
+    fun testSaveAndLoadZcsAzzurroSettingsInPreferences() {
+        val prefs = InMemorySharedPreferences()
+        SettingsRepository.saveToPreferences(
+            prefs,
+            AppSettings(
+                inverterBrand = InverterBrand.ZCS_AZZURRO,
+                ipAddress = "192.168.1.120",
+                port = 502,
+                unitId = 2
+            )
+        )
+        val loaded = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.ZCS_AZZURRO, loaded.inverterBrand)
+        assertEquals(502, loaded.effectivePort())
+        assertEquals(2, loaded.unitId)
+        assertEquals("ZCS Azzurro", loaded.inverterBrand.displayName)
+    }
+
+    @Test
+    fun testSaveAndLoadSungrowSettingsInPreferences() {
+        val prefs = InMemorySharedPreferences()
+        SettingsRepository.saveToPreferences(
+            prefs,
+            AppSettings(
+                inverterBrand = InverterBrand.SUNGROW,
+                ipAddress = "192.168.1.130",
+                port = 502,
+                unitId = 1
+            )
+        )
+        val loaded = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.SUNGROW, loaded.inverterBrand)
+        assertEquals(502, loaded.effectivePort())
+        assertEquals(1, loaded.unitId)
+        assertEquals("Sungrow", loaded.inverterBrand.displayName)
+    }
+
+    @Test
+    fun testSaveAndLoadSmaSettingsAndDefaultUnitId3InPreferences() {
+        val prefs = InMemorySharedPreferences()
+        prefs.edit().putString(SettingsRepository.KEY_INVERTER_BRAND, InverterBrand.SMA.prefValue).apply()
+        val defaultSma = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.SMA, defaultSma.inverterBrand)
+        assertEquals(502, defaultSma.effectivePort())
+        assertEquals(3, defaultSma.unitId)
+
+        SettingsRepository.saveToPreferences(
+            prefs,
+            AppSettings(
+                inverterBrand = InverterBrand.SMA,
+                ipAddress = "192.168.1.140",
+                port = 502,
+                unitId = 3
+            )
+        )
+        val loaded = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.SMA, loaded.inverterBrand)
+        assertEquals(502, loaded.effectivePort())
+        assertEquals(3, loaded.unitId)
+        assertEquals("SMA", loaded.inverterBrand.displayName)
+    }
+
+    @Test
+    fun testSaveAndLoadSolarEdgeSettingsAndDefaultPort1502InPreferences() {
+        val prefs = InMemorySharedPreferences()
+        prefs.edit().putString(SettingsRepository.KEY_INVERTER_BRAND, InverterBrand.SOLAREDGE.prefValue).apply()
+        val defaultSolarEdge = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.SOLAREDGE, defaultSolarEdge.inverterBrand)
+        assertEquals(1502, defaultSolarEdge.effectivePort())
+        assertEquals(1, defaultSolarEdge.unitId)
+
+        SettingsRepository.saveToPreferences(
+            prefs,
+            AppSettings(
+                inverterBrand = InverterBrand.SOLAREDGE,
+                ipAddress = "192.168.1.150",
+                port = 1502,
+                unitId = 2
+            )
+        )
+        val loaded = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.SOLAREDGE, loaded.inverterBrand)
+        assertEquals(1502, loaded.effectivePort())
+        assertEquals(2, loaded.unitId)
+        assertEquals("SolarEdge", loaded.inverterBrand.displayName)
+    }
+
+    @Test
+    fun testSaveAndLoadGoodWeSettingsAndDefaultUnitId247InPreferences() {
+        val prefs = InMemorySharedPreferences()
+        prefs.edit().putString("inverter_brand", "GOODWE").apply()
+        val defaulted = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.GOODWE, defaulted.inverterBrand)
+        assertEquals(502, defaulted.effectivePort())
+        assertEquals(247, defaulted.unitId)
+
+        val goodWe = AppSettings(
+            inverterBrand = InverterBrand.GOODWE,
+            ipAddress = "192.168.1.160",
+            port = 502,
+            unitId = 247,
+            pollingIntervalSeconds = 10
+        )
+        SettingsRepository.saveToPreferences(prefs, goodWe)
+
+        val loaded = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.GOODWE, loaded.inverterBrand)
+        assertEquals(502, loaded.effectivePort())
+        assertEquals(247, loaded.unitId)
+        assertEquals("GoodWe", loaded.inverterBrand.displayName)
+    }
+
+    @Test
+    fun testSaveAndLoadGrowattSettingsAndDefaultsInPreferences() {
+        val prefs = InMemorySharedPreferences()
+        prefs.edit().putString("inverter_brand", "GROWATT").apply()
+        val defaulted = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.GROWATT, defaulted.inverterBrand)
+        assertEquals(502, defaulted.effectivePort())
+        assertEquals(1, defaulted.unitId)
+
+        val growatt = AppSettings(
+            inverterBrand = InverterBrand.GROWATT,
+            ipAddress = "192.168.1.170",
+            port = 502,
+            unitId = 2,
+            pollingIntervalSeconds = 10
+        )
+        SettingsRepository.saveToPreferences(prefs, growatt)
+
+        val loaded = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.GROWATT, loaded.inverterBrand)
+        assertEquals(502, loaded.effectivePort())
+        assertEquals(2, loaded.unitId)
+        assertEquals("Growatt", loaded.inverterBrand.displayName)
+    }
+
+    @Test
+    fun testSaveAndLoadSolisSettingsAndDefaultsInPreferences() {
+        val prefs = InMemorySharedPreferences()
+        prefs.edit().putString("inverter_brand", "SOLIS").apply()
+        val defaulted = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.SOLIS, defaulted.inverterBrand)
+        assertEquals(502, defaulted.effectivePort())
+        assertEquals(1, defaulted.unitId)
+
+        val solis = AppSettings(
+            inverterBrand = InverterBrand.SOLIS,
+            ipAddress = "192.168.1.180",
+            port = 502,
+            unitId = 3,
+            pollingIntervalSeconds = 10
+        )
+        SettingsRepository.saveToPreferences(prefs, solis)
+
+        val loaded = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.SOLIS, loaded.inverterBrand)
+        assertEquals(502, loaded.effectivePort())
+        assertEquals(3, loaded.unitId)
+        assertEquals("Solis", loaded.inverterBrand.displayName)
+    }
+
+    @Test
+    fun testSaveAndLoadEnphaseSettingsPort80AndTokenInPreferences() {
+        val prefs = InMemorySharedPreferences()
+        prefs.edit().putString("inverter_brand", "ENPHASE").apply()
+        val defaulted = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.ENPHASE, defaulted.inverterBrand)
+        assertEquals(80, defaulted.effectivePort())
+        assertEquals("", defaulted.enphaseToken)
+
+        val enphase = AppSettings(
+            inverterBrand = InverterBrand.ENPHASE,
+            ipAddress = "192.168.1.190",
+            port = 443,
+            pollingIntervalSeconds = 10,
+            enphaseToken = "eyJraWQiOiJ0ZXN0In0.payload.sig"
+        )
+        SettingsRepository.saveToPreferences(prefs, enphase)
+
+        val loaded = SettingsRepository.loadFromPreferences(prefs)
+        assertEquals(InverterBrand.ENPHASE, loaded.inverterBrand)
+        assertEquals(443, loaded.effectivePort())
+        assertEquals("eyJraWQiOiJ0ZXN0In0.payload.sig", loaded.enphaseToken)
+        assertEquals("Enphase", loaded.inverterBrand.displayName)
     }
 }

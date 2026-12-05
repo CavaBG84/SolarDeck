@@ -28,6 +28,33 @@ object ModbusPacket {
         unitId: Int,
         startAddress: Int,
         quantity: Int
+    ): ByteArray = buildReadRegistersRequest(
+        transactionId = transactionId,
+        unitId = unitId,
+        functionCode = HuaweiRegisters.FC_READ_HOLDING_REGISTERS,
+        startAddress = startAddress,
+        quantity = quantity
+    )
+
+    fun buildReadInputRegistersRequest(
+        transactionId: Int,
+        unitId: Int,
+        startAddress: Int,
+        quantity: Int
+    ): ByteArray = buildReadRegistersRequest(
+        transactionId = transactionId,
+        unitId = unitId,
+        functionCode = SolplanetRegisters.FC_READ_INPUT_REGISTERS,
+        startAddress = startAddress,
+        quantity = quantity
+    )
+
+    fun buildReadRegistersRequest(
+        transactionId: Int,
+        unitId: Int,
+        functionCode: Int,
+        startAddress: Int,
+        quantity: Int
     ): ByteArray {
         val buffer = ByteBuffer.allocate(12)
         buffer.order(ByteOrder.BIG_ENDIAN)
@@ -35,7 +62,7 @@ object ModbusPacket {
         buffer.putShort(0.toShort()) // Protocol ID = 0
         buffer.putShort(6.toShort()) // Length = 6
         buffer.put(unitId.toByte())
-        buffer.put(HuaweiRegisters.FC_READ_HOLDING_REGISTERS.toByte())
+        buffer.put(functionCode.toByte())
         buffer.putShort(startAddress.toShort())
         buffer.putShort(quantity.toShort())
         return buffer.array()
@@ -70,5 +97,12 @@ object ModbusPacket {
         val b0 = bytes[offset].toInt() and 0xFF
         val b1 = bytes[offset + 1].toInt() and 0xFF
         return (b0 shl 8) or b1
+    }
+
+    /**
+     * Parses a Big-Endian signed 16-bit integer (INT16) from byte array.
+     */
+    fun parseInt16(bytes: ByteArray, offset: Int = 0): Int {
+        return parseUInt16(bytes, offset).toShort().toInt()
     }
 }

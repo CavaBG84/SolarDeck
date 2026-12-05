@@ -67,4 +67,16 @@ class ModbusPacketTest {
         val value = ModbusPacket.parseUInt16(bytes)
         assertEquals(854, value)
     }
+
+    @Test
+    fun testBuildReadInputRegistersRequestAndParseSignedInt16() {
+        val req = ModbusPacket.buildReadInputRegistersRequest(0x0007, 3, 1318, 2)
+        assertEquals(0x04.toByte(), req[7]) // FC 0x04
+        assertEquals(0x05.toByte(), req[8])
+        assertEquals(0x26.toByte(), req[9])
+
+        // -2 scale factor = 0xFFFE
+        val sf = ModbusPacket.parseInt16(byteArrayOf(0xFF.toByte(), 0xFE.toByte()))
+        assertEquals(-2, sf)
+    }
 }

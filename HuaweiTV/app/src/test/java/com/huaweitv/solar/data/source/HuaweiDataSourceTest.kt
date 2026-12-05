@@ -15,10 +15,13 @@ class HuaweiDataSourceTest {
 
     private class FakeModbusTcpClient(
         private val registers: Map<Pair<Int, Int>, ByteArray>,
-        private val errors: Map<Int, Exception> = emptyMap()
+        private val errors: Map<Int, Exception> = emptyMap(),
+        private val unitRegisters: Map<Triple<Int, Int, Int>, ByteArray> = emptyMap(),
+        private val unitErrors: Map<Pair<Int, Int>, Exception> = emptyMap()
     ) : ModbusTcpClient() {
         private var connected = false
         val queries = mutableListOf<Pair<Int, Int>>()
+        val unitQueries = mutableListOf<Triple<Int, Int, Int>>()
 
         override val isConnected: Boolean
             get() = connected
@@ -33,9 +36,12 @@ class HuaweiDataSourceTest {
             quantity: Int
         ): ByteArray {
             queries.add(startAddress to quantity)
+            unitQueries.add(Triple(unitId, startAddress, quantity))
+            unitErrors[unitId to startAddress]?.let { throw it }
             errors[startAddress]?.let { throw it }
-            return registers[startAddress to quantity]
-                ?: throw AssertionError("Unexpected register read: $startAddress qty=$quantity")
+            return unitRegisters[Triple(unitId, startAddress, quantity)]
+                ?: registers[startAddress to quantity]
+                ?: throw AssertionError("Unexpected register read: unit=$unitId addr=$startAddress qty=$quantity")
         }
 
         override fun close() {
@@ -213,5 +219,89 @@ class HuaweiDataSourceTest {
 
         assertEquals(7.65, telemetry.dailyYieldKWh, 0.001)
         assertFalse(telemetry.hasBattery)
+    }
+
+    @Test
+    fun testFetchTelemetryWithSmartGuardEnabled() = runBlocking {
+        assertEquals(40521, HuaweiRegisters.REG_WALLBOX_STATUS)
+        val block37015 = uint32Bytes(100L) + uint32Bytes(50L)
+        val fakeClient = FakeModbusTcpClient(
+            registers = mapOf(
+                (HuaweiRegisters.REG_PV_INPUT_POWER to 2) to int32Bytes(4100),
+                (HuaweiRegisters.REG_ACTIVE_POWER to 2) to int32Bytes(5000),
+                (HuaweiRegisters.REG_DAILY_YIELD to 2) to uint32Bytes(800L),
+                (HuaweiRegisters.REG_GRID_POWER to 2) to int32Bytes(-500),
+                (HuaweiRegisters.REG_BATTERY_SOC to 1) to uint16Bytes(500),
+                (HuaweiRegisters.REG_BATTERY_POWER to 2) to int32Bytes(800),
+                (HuaweiRegisters.REG_BATTERY_DAY_CHARGE to 4) to block37015
+            ),
+            unitRegisters = mapOf(
+                Triple(7, HuaweiRegisters.REG_WALLBOX_POWER, 2) to uint32Bytes(3680L),
+                Triple(7, HuaweiRegisters.REG_WALLBOX_SESSION_ENERGY, 2) to uint32Bytes(1245L),
+                Triple(7, HuaweiRegisters.REG_WALLBOX_STATUS, 1) to uint16Bytes(4)
+            )
+        )
+
+        val dataSource = HuaweiDataSource(
+            ipAddress = "192.168.1.100",
+            port = 502,
+            unitId = 1,
+            modbusClient = fakeClient,
+            hasSmartGuard = true,
+            wallboxUnitId = 7
+        )
+        val telemetry = dataSource.fetchTelemetry()
+
+        assertEquals(4100, telemetry.pvPowerW)
+        assertEquals(-500, telemetry.gridPowerW)
+        // House load excludes Wallbox charging power: max(0, 5000 - (-500) - 3680) = 1820 W
+        assertEquals(1820, telemetry.loadPowerW)
+        assertEquals(8.50, telemetry.dailyYieldKWh, 0.001)
+        assertTrue(telemetry.hasBattery)
+        assertTrue(telemetry.hasWallbox)
+        assertEquals(3680, telemetry.wallboxPowerW)
+        assertEquals(12.45, telemetry.wallboxSessionKwh, 0.001)
+        assertEquals(4, telemetry.wallboxStatus)
+        assertTrue(fakeClient.unitQueries.contains(Triple(7, HuaweiRegisters.REG_WALLBOX_POWER, 2)))
+        assertTrue(fakeClient.unitQueries.contains(Triple(7, 40521, 1)))
+    }
+
+    @Test
+    fun testFetchTelemetryWithSmartGuardFallsBackToEmmaGridAndIsolatesWallboxFailure() = runBlocking {
+        val block37015 = uint32Bytes(0L) + uint32Bytes(0L)
+        val fakeClient = FakeModbusTcpClient(
+            registers = mapOf(
+                (HuaweiRegisters.REG_PV_INPUT_POWER to 2) to int32Bytes(2200),
+                (HuaweiRegisters.REG_ACTIVE_POWER to 2) to int32Bytes(2100),
+                (HuaweiRegisters.REG_DAILY_YIELD to 2) to uint32Bytes(600L),
+                (HuaweiRegisters.REG_EMMA_GRID_POWER to 2) to int32Bytes(900),
+                (HuaweiRegisters.REG_BATTERY_SOC to 1) to uint16Bytes(0),
+                (HuaweiRegisters.REG_BATTERY_POWER to 2) to int32Bytes(0),
+                (HuaweiRegisters.REG_BATTERY_DAY_CHARGE to 4) to block37015
+            ),
+            errors = mapOf(
+                HuaweiRegisters.REG_GRID_POWER to ModbusPacket.ModbusException("Illegal Data Address", 0x02)
+            ),
+            unitErrors = mapOf(
+                (2 to HuaweiRegisters.REG_WALLBOX_POWER) to IOException("Wallbox offline")
+            )
+        )
+
+        val dataSource = HuaweiDataSource(
+            ipAddress = "192.168.1.100",
+            port = 502,
+            unitId = 1,
+            modbusClient = fakeClient,
+            hasSmartGuard = true,
+            wallboxUnitId = 2
+        )
+        val telemetry = dataSource.fetchTelemetry()
+
+        assertEquals(900, telemetry.gridPowerW)
+        assertEquals(1200, telemetry.loadPowerW)
+        assertFalse(telemetry.hasWallbox)
+        assertEquals(0, telemetry.wallboxPowerW)
+        assertEquals(0.0, telemetry.wallboxSessionKwh, 0.001)
+        assertEquals(0, telemetry.wallboxStatus)
     }
 }

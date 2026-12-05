@@ -16,6 +16,7 @@ import android.widget.TextView;
 import com.huaweitv.solar.coffee.CoffeePromptManager;
 import com.huaweitv.solar.model.AppLanguage;
 import com.huaweitv.solar.model.AppSettings;
+import com.huaweitv.solar.model.InverterBrand;
 import com.huaweitv.solar.model.SolarTelemetry;
 import com.huaweitv.solar.powerguard.AlarmSoundController;
 import com.huaweitv.solar.powerguard.PowerBand;
@@ -60,6 +61,9 @@ public class MainActivity extends Activity implements SolarRepository.SolarListe
     private TextView tvDailyYield;
     private TextView tvAutonomyPercentage;
     private TextView tvAutonomySubtitle;
+    private View cardWallbox;
+    private TextView tvWallboxPower;
+    private TextView tvWallboxSubtitle;
 
     private LinearLayout layoutPowerGuardBanner;
     private TextView tvGuardTitle;
@@ -113,6 +117,9 @@ public class MainActivity extends Activity implements SolarRepository.SolarListe
         tvDailyYield = (TextView) findViewById(R.id.tv_daily_yield);
         tvAutonomyPercentage = (TextView) findViewById(R.id.tv_autonomy_percentage);
         tvAutonomySubtitle = (TextView) findViewById(R.id.tv_autonomy_subtitle);
+        cardWallbox = findViewById(R.id.card_wallbox);
+        tvWallboxPower = (TextView) findViewById(R.id.tv_wallbox_power);
+        tvWallboxSubtitle = (TextView) findViewById(R.id.tv_wallbox_subtitle);
 
         layoutPowerGuardBanner = (LinearLayout) findViewById(R.id.layout_power_guard_banner);
         tvGuardTitle = (TextView) findViewById(R.id.tv_guard_title);
@@ -124,6 +131,9 @@ public class MainActivity extends Activity implements SolarRepository.SolarListe
         findViewById(R.id.btn_settings).setOnClickListener(v -> openSettings());
         findViewById(R.id.card_daily_yield).setOnClickListener(v -> openSettings());
         findViewById(R.id.card_autonomy).setOnClickListener(v -> openSettings());
+        if (cardWallbox != null) {
+            cardWallbox.setOnClickListener(v -> openSettings());
+        }
 
         if (btnGuardMute != null) {
             btnGuardMute.setOnClickListener(v -> {
@@ -154,6 +164,7 @@ public class MainActivity extends Activity implements SolarRepository.SolarListe
 
         // If IP is not configured and mock mode is off, open settings directly
         updateModelSubtitle(currentSettings);
+        updateWallboxVisibility(currentSettings);
         if (currentSettings.ipAddress.trim().isEmpty() && !currentSettings.mockMode) {
             openSettings();
         }
@@ -193,6 +204,9 @@ public class MainActivity extends Activity implements SolarRepository.SolarListe
 
         tvAutonomyPercentage.setText(autonomyPercentage + "%");
         tvAutonomySubtitle.setText(isSelfSufficient ? R.string.autonomy_subtitle_100 : R.string.autonomy_subtitle_partial);
+
+        updateWallboxVisibility(currentSettings);
+        updateWallboxCard(data);
 
         if (data.timestamp > 0) {
             tvLastUpdate.setText(getString(R.string.label_updated_prefix, updateFormat.format(new Date(data.timestamp))));
@@ -341,6 +355,50 @@ public class MainActivity extends Activity implements SolarRepository.SolarListe
         }
     }
 
+    private void updateWallboxVisibility(AppSettings settings) {
+        if (cardWallbox == null) return;
+        boolean showWallbox = settings != null
+            && settings.inverterBrand == InverterBrand.HUAWEI
+            && settings.hasSmartGuard;
+        cardWallbox.setVisibility(showWallbox ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateWallboxCard(SolarTelemetry data) {
+        if (cardWallbox == null || cardWallbox.getVisibility() != View.VISIBLE || data == null) return;
+
+        SolarTelemetry.WallboxStatus statusEnum = data.getWallboxStatusEnum();
+        boolean isCharging = data.hasWallbox && statusEnum == SolarTelemetry.WallboxStatus.CHARGING;
+
+        tvWallboxPower.setText(data.getFormattedWallboxPower());
+        tvWallboxPower.setTextColor(Color.parseColor(isCharging ? "#10B981" : "#F8FAFC"));
+
+        if (!data.hasWallbox) {
+            tvWallboxSubtitle.setText(R.string.wallbox_status_offline);
+            return;
+        }
+
+        int statusResId;
+        switch (statusEnum) {
+            case CHARGING:
+                statusResId = R.string.wallbox_status_charging;
+                break;
+            case CONNECTED:
+                statusResId = R.string.wallbox_status_connected;
+                break;
+            case PAUSED:
+                statusResId = R.string.wallbox_status_paused;
+                break;
+            case FAULT:
+                statusResId = R.string.wallbox_status_fault;
+                break;
+            case AVAILABLE:
+            default:
+                statusResId = R.string.wallbox_status_available;
+                break;
+        }
+        tvWallboxSubtitle.setText(getString(R.string.wallbox_subtitle_format, getString(statusResId), data.getFormattedWallboxSession()));
+    }
+
     private void openSettings() {
         AppSettings current = settingsRepository.loadSettings();
         SettingsDialog dialog = new SettingsDialog(
@@ -357,6 +415,7 @@ public class MainActivity extends Activity implements SolarRepository.SolarListe
                     return;
                 }
                 updateModelSubtitle(updated);
+                updateWallboxVisibility(updated);
                 handlePowerGuardEvaluation(powerGuardManager.tick(updated));
                 solarRepository.reload(updated);
             },
