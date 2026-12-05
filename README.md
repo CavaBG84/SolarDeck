@@ -50,16 +50,16 @@ Tabella dei parametri di connessione predefiniti da impostare in SolarDeck in ba
 | **Viessmann (Vitocharge VX3)** | Modbus TCP | `502` | `1` | Abilitare l'interfaccia Modbus TCP locale tramite ViGuide. |
 
 ### 📦 Download & Installazione (APK)
-Nella sezione [Releases](https://github.com/CavaBG84/Huawei-SUN-TV/releases) sono disponibili due pacchetti distinti per garantire la massima compatibilità hardware:
+Nella sezione [Releases](https://github.com/CavaBG84/SolarDeck/releases) sono disponibili due pacchetti distinti per garantire la massima compatibilità hardware:
 1. **`SolarDeck-3.0-modern.apk`** — Per smartphone, tablet, box Android TV recenti e Amazon Fire TV Stick (Android 5.0+).
 2. **`SolarDeck-3.0-kitkat.apk`** — Build dedicata per dispositivi legacy con **Android 4.4.4 KitKat** (es. Smart TV datate riutilizzate come monitor da parete sempre acceso).
 
 #### 📺 Installazione rapida su Amazon Fire TV Stick (tramite app *Downloader*)
 1. Abilita **Installa app sconosciute** per l'app *Downloader* in `Impostazioni > La mia Fire TV > Opzioni sviluppatore`.
 2. Apri **Downloader** sulla Fire TV Stick e inserisci l'URL diretto dell'APK (oppure il codice numerico rapido):
-   * **Link diretto APK 3.0 (Modern):** `https://github.com/CavaBG84/Huawei-SUN-TV/releases/download/3.0/SolarDeck-3.0-modern.apk`
-   * **Pagina Releases (selezionabile da telecomando):** `https://github.com/CavaBG84/Huawei-SUN-TV/releases`
-   * **Codice Downloader:** `[INSERISCI_CODICE_DOWNLOADER]` *(opzionale)*
+* **Link diretto APK 3.0 (Modern):** `https://github.com/CavaBG84/SolarDeck/releases/download/v3.0/SolarDeck-3.0-modern.apk`
+  * **Pagina Releases (selezionabile da telecomando):** `https://github.com/CavaBG84/SolarDeck/releases`
+   * **Codice Downloader:** `6154611`
 
 ### ⚙️ Requisiti di Rete
 * **Inverter / Energy Manager:** Il dispositivo Android su cui gira SolarDeck deve trovarsi sulla stessa sottorete LAN/Wi-Fi dell'inverter o del datalogger. Si consiglia di assegnare un **IP statico** (o prenotazione DHCP sul router) all'inverter.
@@ -105,16 +105,16 @@ Reference table of default connection parameters to select in SolarDeck (make su
 | **Viessmann (Vitocharge VX3)** | Modbus TCP | `502` | `1` | Enable local Modbus TCP interface via ViGuide. |
 
 ### 📦 Download & Installation (APK)
-Two separate APK builds are available on the [Releases](https://github.com/CavaBG84/Huawei-SUN-TV/releases) page:
+Two separate APK builds are available on the [Releases](https://github.com/CavaBG84/SolarDeck/releases) page:
 1. **`SolarDeck-3.0-modern.apk`** — For modern Android smartphones, tablets, Android TV boxes, and Amazon Fire TV Stick (Android 5.0+).
 2. **`SolarDeck-3.0-kitkat.apk`** — Dedicated build for legacy **Android 4.4.4 KitKat** devices repurposed as always-on local energy monitors.
 
 #### 📺 Quick Install on Amazon Fire TV Stick (via *Downloader* app)
 1. Enable **Install unknown apps** for the *Downloader* app under `Settings > My Fire TV > Developer Options`.
 2. Open **Downloader** on your Fire TV Stick and enter the direct APK URL (or short numeric code):
-   * **Direct APK 3.0 Link (Modern):** `https://github.com/CavaBG84/Huawei-SUN-TV/releases/download/3.0/SolarDeck-3.0-modern.apk`
-   * **Releases Page (remote-friendly):** `https://github.com/CavaBG84/Huawei-SUN-TV/releases`
-   * **Downloader Code:** `[INSERT_DOWNLOADER_CODE]` *(optional)*
+   * **Direct APK 3.0 Link (Modern):** `https://github.com/CavaBG84/SolarDeck/releases/download/v3.0/SolarDeck-3.0-modern.apk`
+   * **Releases Page (remote-friendly):** `https://github.com/CavaBG84/SolarDeck/releases`
+   * **Downloader Code:** `6154611`
 
 ### ⚙️ Network Requirements
 * **Inverter / Energy Manager:** The Android device running SolarDeck must be on the same local LAN/Wi-Fi subnet as the inverter or datalogger. Assigning a **static IP** (or DHCP reservation on your router) to the inverter is strongly recommended.
@@ -135,3 +135,16 @@ SolarDeck è completamente gratuito e open-source. Se ti è utile per monitorare
 *SolarDeck is completely free and open-source. If it helps you monitor your solar setup, consider buying me a coffee:*
 
 👉 **[paypal.me/cavalleridaniele](https://paypal.me/cavalleridaniele)**
+---
+
+## 📄 Licenza & Disclaimer / License & Disclaimer
+
+**Italiano:**
+Questo progetto è distribuito sotto licenza **MIT** – consulta il file [LICENSE](LICENSE) per i dettagli.
+Copyright © 2026 **Daniele Cavalleri (CavaBG84)**.
+*Tutti i marchi e i nomi di prodotti citati (Huawei, Fronius, Sungrow, SMA, SolarEdge, ZCS Azzurro, Enphase, Solis, GoodWe, Growatt, Solplanet, Viessmann, Shelly) appartengono ai rispettivi proprietari e sono utilizzati esclusivamente a scopo descrittivo di compatibilità. SolarDeck è un progetto indipendente e non è affiliato, sponsorizzato o approvato da alcuno dei produttori sopra indicati.*
+
+**English:**
+This project is licensed under the **MIT License** – see the [LICENSE](LICENSE) file for details.
+Copyright © 2026 **Daniele Cavalleri (CavaBG84)**.
+*All trademarks and product names mentioned (Huawei, Fronius, Sungrow, SMA, SolarEdge, ZCS Azzurro, Enphase, Solis, GoodWe, Growatt, Solplanet, Viessmann, Shelly) are the property of their respective owners and are used strictly for compatibility identification purposes. SolarDeck is an independent project and is not affiliated with, endorsed, or sponsored by any of the manufacturers listed above.*
