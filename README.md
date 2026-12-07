@@ -3,9 +3,10 @@
 **Dashboard solare in tempo reale, 100% locale e senza cloud, per Android, Android TV e Fire TV Stick.**  
 *Real-time, 100% local, cloud-free solar dashboard for Android, Android TV, and Fire TV Stick.*
 
-[![GitHub Release](https://img.shields.io/badge/Release-3.0-brightgreen.svg)](https://github.com/CavaBG84/Huawei-SUN-TV/releases)
-[![Total Downloads](https://img.shields.io/github/downloads/CavaBG84/Huawei-SUN-TV/total.svg?label=Total%20Downloads&color=blue)](https://github.com/CavaBG84/Huawei-SUN-TV/releases)
-[![Release 3.0 Downloads](https://img.shields.io/github/downloads/CavaBG84/Huawei-SUN-TV/3.0.svg?label=3.0%20Downloads&color=informational)](https://github.com/CavaBG84/Huawei-SUN-TV/releases/tag/3.0)
+[![GitHub Release](https://img.shields.io/badge/Release-3.0-brightgreen.svg)](https://github.com/CavaBG84/SolarDeck/releases)
+[![Total Downloads](https://img.shields.io/github/downloads/CavaBG84/SolarDeck/total.svg?label=Total%20Downloads&color=blue)](https://github.com/CavaBG84/SolarDeck/releases)
+[![Release 3.0 Downloads](https://img.shields.io/github/downloads/CavaBG84/SolarDeck/v3.0/total?label=3.0%20Downloads&color=informational)](https://github.com/CavaBG84/SolarDeck/releases/tag/v3.0)
+
 [![Local Only](https://img.shields.io/badge/Architecture-100%25%20Local%20%2F%20No%20Cloud-blue.svg)](#)
 [![Android](https://img.shields.io/badge/Android-4.4%2B%20%2F%20Modern-orange.svg)](#)
 [![Telegram Support](https://img.shields.io/badge/Telegram-@SolarDeck%20Support-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/SolarDeck)
